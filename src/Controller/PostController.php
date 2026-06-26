@@ -1,19 +1,23 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Controller\Request\CreatePostRequest;
 use App\Entity\Post;
 use App\Repository\PostRepository;
-use DateTimeImmutable;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 
 final class PostController extends AbstractController
 {
+    public function __construct(
+        private readonly PostRepository $postRepository,
+    ) {
+    }
+
     #[Route('/api/post', methods: ['GET'])]
     public function index(PostRepository $postRepository): JsonResponse
     {
@@ -23,37 +27,24 @@ final class PostController extends AbstractController
     }
 
     #[Route('/api/post', methods: ['POST'])]
-    public function create(Request $request, EntityManagerInterface $entityManager): JsonResponse
+    public function create(#[MapRequestPayload] CreatePostRequest $request): JsonResponse
     {
-        $data = json_decode($request->getContent(), true);
-        if (!is_array($data)) {
-            return $this->json([
-                'error' => 'Niepoprawny JSON.'
-            ], Response::HTTP_BAD_REQUEST);
-        }
-
-        $title = $data['title'];
-        $content = $data['content'];
-        if (!isset($title) || trim($title) === '') {
-            return $this->json([
-                'error' => 'Pole title jest wymagane.'
-            ], Response::HTTP_BAD_REQUEST);
-        }
-
-        if (!isset($content) || trim($content) === '') {
-            return $this->json([
-                'error' => 'Pole content jest wymagane.'
-            ], Response::HTTP_BAD_REQUEST);
-        }
-
-        $post = new Post();
-        $post->setTitle($title);
-        $post->setContent($content);
-        $post->setCreateAt(new DateTimeImmutable());
-
-        $entityManager->persist($post);
-        $entityManager->flush();
+        $post = new Post($request->title, $request->content);
+        $this->postRepository->save($post);
 
         return $this->json($post, Response::HTTP_CREATED);
+    }
+
+    #[Route('/api/post/{id}', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function show(int $id, PostRepository $postRepository): JsonResponse
+    {
+        $post = $postRepository->find($id);
+        if ($post === null) {
+            return $this->json([
+                'error' => 'Post nie istnieje.'
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        return $this->json($post);
     }
 }

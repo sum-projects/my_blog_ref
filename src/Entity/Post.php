@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Repository\PostRepository;
+use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -14,53 +15,35 @@ class Post
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 255)]
-    private ?string $title = null;
-
-    #[ORM\Column(type: Types::TEXT)]
-    private ?string $content = null;
-
     #[ORM\Column]
-    private ?\DateTimeImmutable $createAt = null;
+    private DateTimeImmutable $createAt;
 
-    public function getId(): ?int
+    public function __construct(
+        #[ORM\Column(length: 255)]
+        private string $title,
+        #[ORM\Column(type: Types::TEXT)]
+        private string $content,
+    ) {
+        $this->createAt = new DateTimeImmutable();
+    }
+
+    public function id(): ?int
     {
         return $this->id;
     }
 
-    public function getTitle(): ?string
+    public function title(): ?string
     {
         return $this->title;
     }
 
-    public function setTitle(string $title): static
-    {
-        $this->title = $title;
-
-        return $this;
-    }
-
-    public function getContent(): ?string
+    public function content(): ?string
     {
         return $this->content;
     }
 
-    public function setContent(string $content): static
-    {
-        $this->content = $content;
-
-        return $this;
-    }
-
-    public function getCreateAt(): ?\DateTimeImmutable
+    public function createAt(): ?DateTimeImmutable
     {
         return $this->createAt;
-    }
-
-    public function setCreateAt(\DateTimeImmutable $createAt): static
-    {
-        $this->createAt = $createAt;
-
-        return $this;
     }
 }
