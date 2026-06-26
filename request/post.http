@@ -1,0 +1,7 @@
+POST http://localhost:8080/api/post
+Content-Type: application/json
+
+{
+    "title": "Mój pierwszy post",
+    "content": "To jest treść mojego pierwszego posta."
+}

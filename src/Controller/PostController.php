@@ -25,10 +25,30 @@ final class PostController extends AbstractController
     #[Route('/api/post', methods: ['POST'])]
     public function create(Request $request, EntityManagerInterface $entityManager): JsonResponse
     {
-        $post = new Post();
         $data = json_decode($request->getContent(), true);
-        $post->setTitle($data['title']);
-        $post->setContent($data['content']);
+        if (!is_array($data)) {
+            return $this->json([
+                'error' => 'Niepoprawny JSON.'
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        $title = $data['title'];
+        $content = $data['content'];
+        if (!isset($title) || trim($title) === '') {
+            return $this->json([
+                'error' => 'Pole title jest wymagane.'
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        if (!isset($content) || trim($content) === '') {
+            return $this->json([
+                'error' => 'Pole content jest wymagane.'
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        $post = new Post();
+        $post->setTitle($title);
+        $post->setContent($content);
         $post->setCreateAt(new DateTimeImmutable());
 
         $entityManager->persist($post);
