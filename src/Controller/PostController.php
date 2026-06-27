@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Controller\Request\CreatePostRequest;
+use App\Controller\Request\UpdatePostRequest;
 use App\Entity\Post;
 use App\Repository\PostRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -52,10 +53,19 @@ final class PostController extends AbstractController
         return $this->json($post, Response::HTTP_CREATED);
     }
 
-    #[Route('/{id}', name: 'api_post_delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
-    public function delete(int $id, PostRepository $postRepository): JsonResponse
+    #[Route('/{id}', name: 'api_post_update', methods: ['PUT'])]
+    public function update(#[MapRequestPayload] UpdatePostRequest $request, int $id): JsonResponse
     {
-        $post = $postRepository->find($id);
+        $post = $this->postRepository->find($id);
+        $post->change($request->toDTO());
+        $this->postRepository->save($post);
+        return $this->json($post, Response::HTTP_OK);
+    }
+
+    #[Route('/{id}', name: 'api_post_delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
+    public function delete(int $id): JsonResponse
+    {
+        $post = $this->postRepository->find($id);
         if ($post === null) {
             return $this->json([
                 'error' => 'Post nie istnieje.'

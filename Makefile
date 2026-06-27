@@ -16,7 +16,6 @@ build:
 	docker compose build
 
 bash:
-	docker compose exec --user www-data php bash
-
+	docker compose exec php bash
 logs:
 	docker compose logs -f

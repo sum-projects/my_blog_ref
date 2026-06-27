@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\DTO\ChangePost;
 use App\Repository\PostRepository;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
@@ -16,15 +17,20 @@ class Post
     private ?int $id = null;
 
     #[ORM\Column]
-    private DateTimeImmutable $createAt;
+    private DateTimeImmutable $createdAt;
+    #[ORM\Column]
+    private ?DateTimeImmutable $updatedAt;
+
 
     public function __construct(
         #[ORM\Column(length: 255)]
         private string $title,
         #[ORM\Column(type: Types::TEXT)]
         private string $content,
-    ) {
-        $this->createAt = new DateTimeImmutable();
+    )
+    {
+        $this->createdAt = new DateTimeImmutable();
+        $this->updatedAt = new DateTimeImmutable();
     }
 
     public function id(): ?int
@@ -42,8 +48,33 @@ class Post
         return $this->content;
     }
 
-    public function createAt(): ?DateTimeImmutable
+    public function createdAt(): ?DateTimeImmutable
     {
-        return $this->createAt;
+        return $this->createdAt;
+    }
+
+    public function change(ChangePost $changePost): void
+    {
+        $edited = false;
+
+        if (
+            $changePost->title !== null &&
+            $changePost->title !== $this->title
+        ) {
+            $this->title = $changePost->title;
+            $edited = true;
+        }
+
+        if (
+            $changePost->content !== null &&
+            $changePost->content !== $this->content
+        ) {
+            $this->content = $changePost->content;
+            $edited = true;
+        }
+
+        if ($edited) {
+            $this->updatedAt = new DateTimeImmutable();
+        }
     }
 }
