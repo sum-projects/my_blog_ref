@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 
-#[Route('/api')]
+#[Route('/api/posts')]
 final class PostController extends AbstractController
 {
     public function __construct(
@@ -19,15 +19,18 @@ final class PostController extends AbstractController
     ) {
     }
 
-    #[Route('/posts', methods: ['GET'])]
-    public function bulk(PostRepository $postRepository): JsonResponse
+    #[Route('', name: 'api_post_list' ,methods: ['GET'])]
+    public function list(PostRepository $postRepository): JsonResponse
     {
         $posts = $postRepository->findAll();
 
-        return $this->json($posts);
+        return $this->json([
+            'items' => $posts,
+            'total' => $this->postRepository->count(),
+        ]);
     }
 
-    #[Route('/post/{id}', requirements: ['id' => '\d+'], methods: ['GET'])]
+    #[Route('/{id}', name: 'api_post_show', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function get(int $id, PostRepository $postRepository): JsonResponse
     {
         $post = $postRepository->find($id);
@@ -40,7 +43,7 @@ final class PostController extends AbstractController
         return $this->json($post);
     }
 
-    #[Route('/post', methods: ['POST'])]
+    #[Route('', name: 'api_post_create', methods: ['POST'])]
     public function create(#[MapRequestPayload] CreatePostRequest $request): JsonResponse
     {
         $post = new Post($request->title, $request->content);
@@ -49,7 +52,7 @@ final class PostController extends AbstractController
         return $this->json($post, Response::HTTP_CREATED);
     }
 
-    #[Route('/post/{id}', requirements: ['id' => '\d+'], methods: ['DELETE'])]
+    #[Route('/{id}', name: 'api_post_delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
     public function delete(int $id, PostRepository $postRepository): JsonResponse
     {
         $post = $postRepository->find($id);

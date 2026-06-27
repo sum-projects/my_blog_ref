@@ -28,6 +28,14 @@ class PostRepository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
     }
 
+    public function countAll(): int
+    {
+        return (int) $this->createQueryBuilder('p')
+            ->select('COUNT(p.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
 //    /**
 //     * @return Post[] Returns an array of Post objects
 //     */
