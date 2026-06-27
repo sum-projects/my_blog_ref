@@ -1,61 +1,83 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace App\Entity;
 
 use App\DTO\ChangePost;
+use App\Enum\PostStatus;
 use App\Repository\PostRepository;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Doctrine\ORM\Mapping\Column;
+use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: PostRepository::class)]
 class Post
 {
-    #[ORM\Id]
-    #[ORM\GeneratedValue]
-    #[ORM\Column]
-    #[Groups(['post:list'])]
-    private ?int $id = null;
-
-    #[ORM\Column]
-    #[Groups(['post:list', 'post:show'])]
-    private DateTimeImmutable $createdAt;
-    #[ORM\Column]
-    #[Groups(['post:list', 'post:show'])]
-    private ?DateTimeImmutable $updatedAt;
-
-
     public function __construct(
+        #[ORM\Id]
+        #[ORM\Column(type: UuidType::NAME, unique: true)]
+        #[Groups(['post:list'])]
+        private Uuid $id,
         #[ORM\Column(length: 255)]
         #[Groups(['post:list', 'post:show'])]
         private string $title,
         #[ORM\Column(type: Types::TEXT)]
         #[Groups(['post:list', 'post:show'])]
         private string $content,
+        #[ORM\Column(type: Types::ENUM)]
+        private PostStatus $status,
+        #[ORM\Column]
+        #[Groups(['post:list', 'post:show'])]
+        private DateTimeImmutable $createdAt,
+        #[ORM\Column]
+        #[Groups(['post:list', 'post:show'])]
+        private DateTimeImmutable $updatedAt,
     ) {
-        $this->createdAt = new DateTimeImmutable();
-        $this->updatedAt = new DateTimeImmutable();
     }
 
-    public function id(): ?int
+    public static function new(string $title, string $content): self
+    {
+        return new self(
+            Uuid::v4(),
+            $title,
+            $content,
+            PostStatus::Published,
+            new DateTimeImmutable(),
+            new DateTimeImmutable(),
+        );
+    }
+
+    public function id(): Uuid
     {
         return $this->id;
     }
 
-    public function title(): ?string
+    public function title(): string
     {
         return $this->title;
     }
 
-    public function content(): ?string
+    public function content(): string
     {
         return $this->content;
     }
 
-    public function createdAt(): ?DateTimeImmutable
+    public function status(): PostStatus
+    {
+        return $this->status;
+    }
+
+    public function createdAt(): DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    public function updatedAt(): DateTimeImmutable
+    {
+        return $this->updatedAt;
     }
 
     public function change(ChangePost $changePost): void
@@ -81,5 +103,25 @@ class Post
         if ($edited) {
             $this->updatedAt = new DateTimeImmutable();
         }
+    }
+
+    public  function archive(): void
+    {
+        if ($this->status->isArchived()) {
+            return;
+        }
+
+        $this->status = PostStatus::Archived;
+        $this->updatedAt = new DateTimeImmutable();
+    }
+
+    public  function publish(): void
+    {
+        if (!$this->status->isArchived()) {
+            return;
+        }
+
+        $this->status = PostStatus::Published;
+        $this->updatedAt = new DateTimeImmutable();
     }
 }

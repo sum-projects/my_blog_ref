@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Controller\Request\CreatePostRequest;
 use App\Controller\Request\UpdatePostRequest;
 use App\Entity\Post;
+use App\Enum\PostStatus;
 use App\Repository\PostRepository;
 use Nelmio\ApiDocBundle\Attribute\Model;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -13,6 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 use OpenApi\Attributes as OA;
+use Symfony\Component\Uid\Uuid;
 
 #[Route('/api/posts')]
 #[OA\Tag('Posts')]
@@ -40,24 +42,24 @@ final class PostController extends AbstractController
     )]
     public function list(): JsonResponse
     {
-        $posts = $this->postRepository->findAll();
+        $posts = $this->postRepository->getList();
 
         return $this->json([
             'items' => $posts,
-            'total' => $this->postRepository->count(),
+            'total' => $this->postRepository->countAll(),
         ], context: ['groups' => ['post:list']]);
     }
 
-    #[Route('/{id}', name: 'api_post_show', requirements: ['id' => '\d+'], methods: ['GET'])]
+    #[Route('/{id}', name: 'api_post_show', methods: ['GET'])]
     #[OA\Response(
         response: Response::HTTP_OK,
         description: 'Post',
         content: new Model(type: Post::class, groups: ['post:show'])
     )]
     #[OA\Response( response: Response::HTTP_NOT_FOUND, description: 'Post nie znaleziony')]
-    public function get(int $id): JsonResponse
+    public function get(Uuid $id): JsonResponse
     {
-        $post = $this->postRepository->find($id);
+        $post = $this->postRepository->getOneById($id);
         if ($post === null) {
             return $this->json([
                 'error' => 'Post nie istnieje.'
@@ -76,7 +78,7 @@ final class PostController extends AbstractController
     )]
     public function create(#[MapRequestPayload] CreatePostRequest $request): JsonResponse
     {
-        $post = new Post($request->title, $request->content);
+        $post = Post::new($request->title, $request->content);
         $this->postRepository->save($post);
 
         return $this->json($post, Response::HTTP_CREATED, context: ['groups' => ['post:show']]);
@@ -89,28 +91,47 @@ final class PostController extends AbstractController
         description: 'Post aktualizowano',
         content: new Model(type: Post::class, groups: ['post:show'])
     )]
-    public function update(#[MapRequestPayload] UpdatePostRequest $request, int $id): JsonResponse
+    public function update(#[MapRequestPayload] UpdatePostRequest $request, Uuid $id): JsonResponse
     {
-        $post = $this->postRepository->find($id);
+        $post = $this->postRepository->getOneById($id);
         $post->change($request->toDTO());
         $this->postRepository->save($post);
         return $this->json($post, Response::HTTP_OK, context: ['groups' => ['post:show']]);
     }
 
-    #[Route('/{id}', name: 'api_post_delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
+    #[Route('/{id}/archive', name: 'api_post_archaive', methods: ['PUT'])]
     #[OA\Response(
-        response: Response::HTTP_OK,
-        description: 'Post usunieto'
+        response: Response::HTTP_NO_CONTENT,
+        description: 'Post usunięto'
     )]
-    public function delete(int $id): JsonResponse
+    public function archive(Uuid $id): JsonResponse
     {
-        $post = $this->postRepository->find($id);
+        $post = $this->postRepository->getOneById($id);
         if ($post === null) {
-            return $this->json([
-                'error' => 'Post nie istnieje.'
-            ]);
+            return $this->json(null, Response::HTTP_NOT_FOUND);
         }
-        $this->postRepository->remove($post);
+
+        $post->archive();
+        $this->postRepository->save($post);
+
+        return $this->json(null, Response::HTTP_NO_CONTENT);
+    }
+
+    #[Route('/{id}/publish', name: 'api_post_publish', methods: ['PUT'])]
+    #[OA\Response(
+        response: Response::HTTP_NO_CONTENT,
+        description: 'Post opublikowany',
+    )]
+    #[OA\Response( response: Response::HTTP_NOT_FOUND, description: 'Post nie znaleziony')]
+    public function publish(Uuid $id): JsonResponse
+    {
+        $post = $this->postRepository->getOneById($id, PostStatus::Archived);
+        if ($post === null) {
+            return $this->json(null, Response::HTTP_NOT_FOUND);
+        }
+
+        $post->publish();
+        $this->postRepository->save($post);
 
         return $this->json(null, Response::HTTP_NO_CONTENT);
     }

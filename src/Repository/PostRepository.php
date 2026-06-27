@@ -3,8 +3,11 @@
 namespace App\Repository;
 
 use App\Entity\Post;
+use App\Enum\PostStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<Post>
@@ -34,6 +37,31 @@ class PostRepository extends ServiceEntityRepository
             ->select('COUNT(p.id)')
             ->getQuery()
             ->getSingleScalarResult();
+    }
+
+    /**
+     * @return array<Post>
+     */
+    public function getList(): array
+    {
+        return $this->createQueryBuilder('p')
+            ->select('p')
+            ->where('p.status = :status')
+            ->setParameter('status', PostStatus::Published)
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function getOneById(Uuid $id, PostStatus $status = PostStatus::Published): ?Post
+    {
+        return $this->createQueryBuilder('p')
+            ->select('p')
+            ->where('p.id = :id')
+            ->setParameter('id', $id, UuidType::NAME)
+            ->andWhere('p.status = :status')
+            ->setParameter('status', $status)
+            ->getQuery()
+            ->getOneOrNullResult();
     }
 
 //    /**
