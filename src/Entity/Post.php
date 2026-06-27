@@ -7,6 +7,7 @@ use App\Repository\PostRepository;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Attribute\Groups;
 
 #[ORM\Entity(repositoryClass: PostRepository::class)]
 class Post
@@ -14,21 +15,25 @@ class Post
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Groups(['post:list'])]
     private ?int $id = null;
 
     #[ORM\Column]
+    #[Groups(['post:list', 'post:show'])]
     private DateTimeImmutable $createdAt;
     #[ORM\Column]
+    #[Groups(['post:list', 'post:show'])]
     private ?DateTimeImmutable $updatedAt;
 
 
     public function __construct(
         #[ORM\Column(length: 255)]
+        #[Groups(['post:list', 'post:show'])]
         private string $title,
         #[ORM\Column(type: Types::TEXT)]
+        #[Groups(['post:list', 'post:show'])]
         private string $content,
-    )
-    {
+    ) {
         $this->createdAt = new DateTimeImmutable();
         $this->updatedAt = new DateTimeImmutable();
     }
