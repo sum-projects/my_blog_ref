@@ -22,6 +22,12 @@ class PostRepository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
     }
 
+    public function remove(Post $post): void
+    {
+        $this->getEntityManager()->remove($post);
+        $this->getEntityManager()->flush();
+    }
+
 //    /**
 //     * @return Post[] Returns an array of Post objects
 //     */

@@ -11,6 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 
+#[Route('/api')]
 final class PostController extends AbstractController
 {
     public function __construct(
@@ -18,25 +19,16 @@ final class PostController extends AbstractController
     ) {
     }
 
-    #[Route('/api/post', methods: ['GET'])]
-    public function index(PostRepository $postRepository): JsonResponse
+    #[Route('/posts', methods: ['GET'])]
+    public function bulk(PostRepository $postRepository): JsonResponse
     {
         $posts = $postRepository->findAll();
 
         return $this->json($posts);
     }
 
-    #[Route('/api/post', methods: ['POST'])]
-    public function create(#[MapRequestPayload] CreatePostRequest $request): JsonResponse
-    {
-        $post = new Post($request->title, $request->content);
-        $this->postRepository->save($post);
-
-        return $this->json($post, Response::HTTP_CREATED);
-    }
-
-    #[Route('/api/post/{id}', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function show(int $id, PostRepository $postRepository): JsonResponse
+    #[Route('/post/{id}', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function get(int $id, PostRepository $postRepository): JsonResponse
     {
         $post = $postRepository->find($id);
         if ($post === null) {
@@ -46,5 +38,28 @@ final class PostController extends AbstractController
         }
 
         return $this->json($post);
+    }
+
+    #[Route('/post', methods: ['POST'])]
+    public function create(#[MapRequestPayload] CreatePostRequest $request): JsonResponse
+    {
+        $post = new Post($request->title, $request->content);
+        $this->postRepository->save($post);
+
+        return $this->json($post, Response::HTTP_CREATED);
+    }
+
+    #[Route('/post/{id}', requirements: ['id' => '\d+'], methods: ['DELETE'])]
+    public function delete(int $id, PostRepository $postRepository): JsonResponse
+    {
+        $post = $postRepository->find($id);
+        if ($post === null) {
+            return $this->json([
+                'error' => 'Post nie istnieje.'
+            ]);
+        }
+        $this->postRepository->remove($post);
+
+        return $this->json(null, Response::HTTP_NO_CONTENT);
     }
 }
