@@ -16,6 +16,9 @@ class AppFixtures extends Fixture
     {
         $faker = Faker::create();
 
+        
+
+
         for ($i = 0; $i < 50; $i++) {
             $date = $faker->dateTimeBetween('-1 years');
 

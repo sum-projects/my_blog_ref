@@ -1,0 +1,127 @@
+<?php declare(strict_types=1);
+
+namespace App\Entity;
+
+use App\Enum\PostStatus;
+use App\Repository\UserRepository;
+use DateTimeImmutable;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
+use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Uid\Uuid;
+
+#[ORM\Entity(repositoryClass: UserRepository::class)]
+#[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_EMAIL', fields: ['email'])]
+class User implements UserInterface, PasswordAuthenticatedUserInterface
+{
+    public function __construct(
+        #[ORM\Id]
+        #[ORM\Column(type: UuidType::NAME, unique: true)]
+        private Uuid $id,
+        #[ORM\Column(length: 180, unique: true)]
+        private string $email,
+        /**
+         * @var list<string> The user roles
+         */
+        #[ORM\Column(type: Types::JSON)]
+        private array $roles = [],
+        #[ORM\Column]
+        private string $password,
+        #[ORM\Column(type: Types::STRING)]
+        private string $username,
+        /**
+         * @var Collection<int, Post>
+         */
+        #[ORM\OneToMany(targetEntity: Post::class, mappedBy: 'author', orphanRemoval: true)]
+        private Collection $posts,
+        #[ORM\Column]
+        private DateTimeImmutable $createdAt,
+        #[ORM\Column]
+        private DateTimeImmutable $updatedAt,
+    ) {
+    }
+
+    public static function newUser(string $email, string $password, string $username): self
+    {
+        return new self(
+            Uuid::v4(),
+            $email,
+            [],
+            $password,
+            $username,
+            new ArrayCollection(),
+            new DateTimeImmutable(),
+            new DateTimeImmutable(),
+        );
+    }
+
+    public static function newAdmin(string $email, string $password, string $username): self
+    {
+        return new self(
+            Uuid::v4(),
+            $email,
+            ['ROLE_ADMIN'],
+            $password,
+            $username,
+            new ArrayCollection(),
+            new DateTimeImmutable(),
+            new DateTimeImmutable(),
+        );
+    }
+
+    public function id(): Uuid
+    {
+        return $this->id;
+    }
+
+    public function email(): string
+    {
+        return $this->email;
+    }
+
+    public function username(): string
+    {
+        return $this->username;
+    }
+
+    /**
+     * @return Collection<int, Post>
+     */
+    public function posts(): Collection
+    {
+        return $this->posts;
+    }
+
+    public function createdAt(): DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function updatedAt(): DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
+
+    public function getUserIdentifier(): string
+    {
+        return $this->email;
+    }
+
+    public function getRoles(): array
+    {
+        $roles = $this->roles;
+        $roles[] = 'ROLE_USER';
+
+        return array_unique($roles);
+    }
+
+    public function getPassword(): ?string
+    {
+        return $this->password;
+    }
+}

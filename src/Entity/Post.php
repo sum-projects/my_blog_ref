@@ -29,6 +29,9 @@ class Post
         private string $content,
         #[ORM\Column(type: Types::ENUM)]
         private PostStatus $status,
+        #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'posts')]
+        #[ORM\JoinColumn(nullable: false)]
+        private User $author,
         #[ORM\Column]
         #[Groups(['post:list', 'post:show'])]
         private DateTimeImmutable $createdAt,
@@ -38,13 +41,14 @@ class Post
     ) {
     }
 
-    public static function new(string $title, string $content): self
+    public static function new(string $title, string $content, User $author): self
     {
         return new self(
             Uuid::v4(),
             $title,
             $content,
             PostStatus::Published,
+            $author,
             new DateTimeImmutable(),
             new DateTimeImmutable(),
         );
