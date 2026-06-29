@@ -44,6 +44,7 @@ class Post
          * @var Collection<int, Comment>
          */
         #[ORM\OneToMany(targetEntity: Comment::class, mappedBy: 'post', orphanRemoval: true)]
+        #[Groups(['post:show'])]
         private Collection $comments,
 
         #[ORM\Column]

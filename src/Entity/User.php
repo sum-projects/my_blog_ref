@@ -21,22 +21,26 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
     public function __construct(
         #[ORM\Id]
+        #[Groups(['user:me'])]
         #[ORM\Column(type: UuidType::NAME, unique: true)]
         private Uuid $id,
 
         #[ORM\Column(length: 180, unique: true)]
+        #[Groups(['user:me'])]
         private string $email,
 
         /**
          * @var list<string> The user roles
          */
         #[ORM\Column(type: Types::JSON)]
+        #[Groups(['user:me'])]
         private array $roles = [],
 
         #[ORM\Column]
         private string $password,
 
         #[ORM\Column(type: Types::STRING)]
+        #[Groups(['user:me', 'post:list', 'post:show'])]
         private string $username,
 
         /**
@@ -52,8 +56,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         private Collection $comments,
 
         #[ORM\Column]
+        #[Groups(['user:me'])]
         private DateTimeImmutable $createdAt,
         #[ORM\Column]
+        #[Groups(['user:me'])]
         private DateTimeImmutable $updatedAt,
     ) {
     }

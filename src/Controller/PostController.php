@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Controller\Request\CreatePostRequest;
 use App\Controller\Request\UpdatePostRequest;
 use App\Entity\Post;
+use App\Entity\User;
 use App\Enum\PostStatus;
 use App\Repository\PostRepository;
 use Nelmio\ApiDocBundle\Attribute\Model;
@@ -14,6 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 use OpenApi\Attributes as OA;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Uid\Uuid;
 
 #[Route('/api/posts')]
@@ -76,9 +78,9 @@ final class PostController extends AbstractController
         description: 'Post utworzono',
         content: new Model(type: Post::class, groups: ['post:show'])
     )]
-    public function create(#[MapRequestPayload] CreatePostRequest $request): JsonResponse
+    public function create(#[MapRequestPayload] CreatePostRequest $request, #[CurrentUser] User $user): JsonResponse
     {
-        $post = Post::new($request->title, $request->content);
+        $post = Post::new($request->title, $request->content, $user);
         $this->postRepository->save($post);
 
         return $this->json($post, Response::HTTP_CREATED, context: ['groups' => ['post:show']]);
