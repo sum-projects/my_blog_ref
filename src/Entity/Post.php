@@ -6,12 +6,15 @@ use App\DTO\ChangePost;
 use App\Enum\PostStatus;
 use App\Repository\PostRepository;
 use DateTimeImmutable;
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\Mapping\Column;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Uid\Uuid;
+use Doctrine\Common\Collections\Collection;
+
 
 #[ORM\Entity(repositoryClass: PostRepository::class)]
 class Post
@@ -21,20 +24,32 @@ class Post
         #[ORM\Column(type: UuidType::NAME, unique: true)]
         #[Groups(['post:list'])]
         private Uuid $id,
+
         #[ORM\Column(length: 255)]
         #[Groups(['post:list', 'post:show'])]
         private string $title,
+
         #[ORM\Column(type: Types::TEXT)]
         #[Groups(['post:list', 'post:show'])]
         private string $content,
+
         #[ORM\Column(type: Types::ENUM)]
         private PostStatus $status,
+
         #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'posts')]
         #[ORM\JoinColumn(nullable: false)]
         private User $author,
+
+        /**
+         * @var Collection<int, Comment>
+         */
+        #[ORM\OneToMany(targetEntity: Comment::class, mappedBy: 'post', orphanRemoval: true)]
+        private Collection $comments,
+
         #[ORM\Column]
         #[Groups(['post:list', 'post:show'])]
         private DateTimeImmutable $createdAt,
+
         #[ORM\Column]
         #[Groups(['post:list', 'post:show'])]
         private DateTimeImmutable $updatedAt,
@@ -49,6 +64,7 @@ class Post
             $content,
             PostStatus::Published,
             $author,
+            new ArrayCollection(),
             new DateTimeImmutable(),
             new DateTimeImmutable(),
         );
@@ -72,6 +88,19 @@ class Post
     public function status(): PostStatus
     {
         return $this->status;
+    }
+
+    public function author(): User
+    {
+        return $this->author;
+    }
+
+    /**
+     * @return Collection<int, Comment>
+     */
+    public function comments(): Collection
+    {
+        return $this->comments;
     }
 
     public function createdAt(): DateTimeImmutable
@@ -127,5 +156,10 @@ class Post
 
         $this->status = PostStatus::Published;
         $this->updatedAt = new DateTimeImmutable();
+    }
+
+    public function setComment(Comment $comment): void
+    {
+        $this->comments->add($comment);
     }
 }

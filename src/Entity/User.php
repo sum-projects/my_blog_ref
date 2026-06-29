@@ -23,22 +23,34 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         #[ORM\Id]
         #[ORM\Column(type: UuidType::NAME, unique: true)]
         private Uuid $id,
+
         #[ORM\Column(length: 180, unique: true)]
         private string $email,
+
         /**
          * @var list<string> The user roles
          */
         #[ORM\Column(type: Types::JSON)]
         private array $roles = [],
+
         #[ORM\Column]
         private string $password,
+
         #[ORM\Column(type: Types::STRING)]
         private string $username,
+
         /**
          * @var Collection<int, Post>
          */
         #[ORM\OneToMany(targetEntity: Post::class, mappedBy: 'author', orphanRemoval: true)]
         private Collection $posts,
+
+        /**
+         * @var Collection<int, Comment>
+         */
+        #[ORM\OneToMany(targetEntity: Comment::class, mappedBy: 'author', orphanRemoval: true)]
+        private Collection $comments,
+
         #[ORM\Column]
         private DateTimeImmutable $createdAt,
         #[ORM\Column]
@@ -46,28 +58,45 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     ) {
     }
 
-    public static function newUser(string $email, string $password, string $username): self
+    public static function newUser(string $email, string $username): self
     {
         return new self(
             Uuid::v4(),
             $email,
             [],
-            $password,
+            '',
             $username,
+            new ArrayCollection(),
             new ArrayCollection(),
             new DateTimeImmutable(),
             new DateTimeImmutable(),
         );
     }
 
-    public static function newAdmin(string $email, string $password, string $username): self
+    public static function newAdmin(string $email, string $username): self
     {
         return new self(
             Uuid::v4(),
             $email,
             ['ROLE_ADMIN'],
-            $password,
+            '',
             $username,
+            new ArrayCollection(),
+            new ArrayCollection(),
+            new DateTimeImmutable(),
+            new DateTimeImmutable(),
+        );
+    }
+
+    public static function newAuthor(string $email, string $username): self
+    {
+        return new self(
+            Uuid::v4(),
+            $email,
+            ['ROLE_AUTHOR'],
+            '',
+            $username,
+            new ArrayCollection(),
             new ArrayCollection(),
             new DateTimeImmutable(),
             new DateTimeImmutable(),
@@ -97,6 +126,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->posts;
     }
 
+    /**
+     * @return Collection<int, Comment>
+     */
+    public function comments(): Collection
+    {
+        return $this->comments;
+    }
+
     public function createdAt(): DateTimeImmutable
     {
         return $this->createdAt;
@@ -123,5 +160,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function getPassword(): ?string
     {
         return $this->password;
+    }
+
+    public function setPassword(string $password): void
+    {
+        $this->password = $password;
     }
 }

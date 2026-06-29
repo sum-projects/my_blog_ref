@@ -1,0 +1,108 @@
+<?php
+
+namespace App\Entity;
+
+use App\Enum\PostStatus;
+use App\Repository\CommentRepository;
+use DateTimeImmutable;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use LogicException;
+use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Uid\Uuid;
+
+#[ORM\Entity(repositoryClass: CommentRepository::class)]
+class Comment
+{
+    public function __construct(
+        #[ORM\Id]
+        #[ORM\Column]
+        private Uuid $id,
+
+        #[ORM\Column(type: Types::TEXT)]
+        private string $content,
+
+        #[ORM\Column]
+        private int $likes,
+
+        #[ORM\Column]
+        private int $unlikes,
+
+        #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'posts')]
+        #[ORM\JoinColumn(nullable: false)]
+        private User $author,
+
+        #[ORM\ManyToOne(targetEntity: Post::class, inversedBy: 'comments')]
+        private Post $post,
+
+        #[ORM\Column]
+        private DateTimeImmutable $createdAt,
+        #[ORM\Column]
+        private DateTimeImmutable $updatedAt,
+    ) {
+    }
+
+    public static function new(string $content, User $author, Post $post): self
+    {
+        if ($post->status()->isArchived()) {
+            throw new LogicException('Comment cannot be added to archived posts.');
+        }
+
+        $self = new self(
+            Uuid::v4(),
+            $content,
+            0,
+            0,
+            $author,
+            $post,
+            new DateTimeImmutable(),
+            new DateTimeImmutable(),
+        );
+
+        $post->setComment($self);
+
+        return $self;
+    }
+
+    public function id(): Uuid
+    {
+        return $this->id;
+    }
+
+    public function content(): string
+    {
+        return $this->content;
+    }
+
+    public function likes(): int
+    {
+        return $this->likes;
+    }
+
+    public function unlikes(): int
+    {
+        return $this->unlikes;
+    }
+
+    public function post(): Post
+    {
+        return $this->post;
+    }
+
+    public function author(): User
+    {
+        return $this->author;
+    }
+
+    public function createdAt(): DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function updatedAt(): DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
+}
