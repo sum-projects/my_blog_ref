@@ -40,25 +40,27 @@ class PostService
         return $this->postMapper->mapFullPost($post);
     }
 
-    public function archivePost(Uuid $id): void
+    public function archivePost(Uuid $id): bool
     {
         $post = $this->postRepository->getOneById($id);
         if ($post === null) {
-            return;
+            return false;
         }
 
         $post->archive();
         $this->postRepository->save($post);
+        return true;
     }
 
-    public function publishPost(Uuid $id): void
+    public function publishPost(Uuid $id): bool
     {
         $post = $this->postRepository->getOneById($id, PostStatus::Archived);
         if ($post === null) {
-            return;
+            return false;
         }
 
         $post->publish();
         $this->postRepository->save($post);
+        return true;
     }
 }

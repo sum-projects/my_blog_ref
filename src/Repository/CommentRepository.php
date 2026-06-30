@@ -4,8 +4,11 @@ namespace App\Repository;
 
 use App\Entity\Comment;
 use App\Entity\Post;
+use App\Enum\PostStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<Comment>
@@ -25,6 +28,32 @@ class CommentRepository extends ServiceEntityRepository
             ->select('COUNT(c.id)')
             ->getQuery()
             ->getSingleScalarResult();
+    }
+
+    public function save(Comment $comment): void
+    {
+        $this->getEntityManager()->persist($comment);
+        $this->getEntityManager()->flush();
+    }
+
+    public function getOneBy(Uuid $id): ?Comment
+    {
+        return $this->createQueryBuilder('c')
+            ->select('c')
+            ->where('p.id = :id')
+            ->setParameter('id', $id, UuidType::NAME)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    public function getListBy(Post $post): array
+    {
+        return $this->createQueryBuilder('c')
+            ->select('c')
+            ->where('p.post = :post')
+            ->setParameter('post', $post)
+            ->getQuery()
+            ->getResult();
     }
 
     //    /**

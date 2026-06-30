@@ -5,6 +5,7 @@ namespace App\DataFixtures;
 use App\Entity\Comment;
 use App\Entity\Post;
 use App\Entity\User;
+use App\Enum\CommentStatus;
 use App\Enum\PostStatus;
 use App\Enum\RoleUser;
 use DateTimeImmutable;
@@ -75,6 +76,7 @@ class AppFixtures extends Fixture
                     $faker->text(1000),
                     random_int(0, 100),
                     random_int(0, 100),
+                    $i % 15 === 0 ? CommentStatus::Archived : CommentStatus::Published,
                     $authors[array_rand($authors)],
                     $post,
                     new DateTimeImmutable(),

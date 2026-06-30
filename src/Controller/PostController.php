@@ -14,6 +14,7 @@ use App\Query\FullPostQuery;
 use App\Query\ListPostsQuery;
 use App\Repository\PostRepository;
 use App\Repository\UserRepository;
+use App\Security\Voter\PostVoter;
 use App\Service\PostService;
 use Nelmio\ApiDocBundle\Attribute\Model;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -23,6 +24,7 @@ use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 use OpenApi\Attributes as OA;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Uid\Uuid;
 
 #[Route('/api/posts')]
@@ -88,6 +90,7 @@ final class PostController extends AbstractController
         description: 'Post utworzono',
         content: new Model(type: FullPost::class)
     )]
+    #[IsGranted('ROLE_AUTHOR')]
     public function create(#[MapRequestPayload] CreatePostRequest $request, #[CurrentUser] User $user): JsonResponse
     {
         $post = $this->postService->newPost($request, $user);
@@ -101,9 +104,10 @@ final class PostController extends AbstractController
         description: 'Post aktualizowano',
         content: new Model(type: FullPost::class)
     )]
-    public function update(#[MapRequestPayload] UpdatePostRequest $request, Uuid $id): JsonResponse
+    #[IsGranted(PostVoter::EDIT, 'post')]
+    public function update(#[MapRequestPayload] UpdatePostRequest $request, Post $post): JsonResponse
     {
-        $updatePost = $this->postService->updatePost($request, $id);
+        $updatePost = $this->postService->updatePost($request, $post->id());
         return $this->json($updatePost, Response::HTTP_OK);
     }
 
@@ -112,10 +116,14 @@ final class PostController extends AbstractController
         response: Response::HTTP_NO_CONTENT,
         description: 'Post usunięto'
     )]
-    public function archive(Uuid $id): JsonResponse
+    #[OA\Response( response: Response::HTTP_NOT_FOUND, description: 'Post nie znaleziony')]
+    #[IsGranted(PostVoter::ARCHIVE, 'post')]
+    public function archive(Post $post): JsonResponse
     {
-        $this->postService->archivePost($id);
-        return $this->json(null, Response::HTTP_NO_CONTENT);
+        if ($this->postService->archivePost($post->id())) {
+            return $this->json(null, Response::HTTP_NO_CONTENT);
+        }
+        return $this->json(null, Response::HTTP_NOT_FOUND);
     }
 
     #[Route('/{id}/publish', name: 'api_post_publish', methods: ['PUT'])]
@@ -124,9 +132,12 @@ final class PostController extends AbstractController
         description: 'Post opublikowany',
     )]
     #[OA\Response( response: Response::HTTP_NOT_FOUND, description: 'Post nie znaleziony')]
-    public function publish(Uuid $id): JsonResponse
+    #[IsGranted(PostVoter::PUBLISH, 'post')]
+    public function publish(Post $post): JsonResponse
     {
-        $this->postService->publishPost($id);
-        return $this->json(null, Response::HTTP_NO_CONTENT);
+        if ($this->postService->publishPost($post->id())) {
+            return $this->json(null, Response::HTTP_NO_CONTENT);
+        }
+        return $this->json(null, Response::HTTP_NOT_FOUND);
     }
 }

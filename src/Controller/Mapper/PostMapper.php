@@ -10,7 +10,7 @@ use App\Entity\Post;
 
 class PostMapper
 {
-    public function commentMap(Comment $comment): CommentResponse
+    public function mapComment(Comment $comment): CommentResponse
     {
         return new CommentResponse(
             $comment->id()->toString(),
@@ -42,7 +42,7 @@ class PostMapper
             $post->title(),
             $post->content(),
             $post->author()->email(),
-            array_map(fn (Comment $comment): CommentResponse => $this->commentMap($comment), $post->comments()->toArray()),
+            array_map(fn (Comment $comment): CommentResponse => $this->mapComment($comment), $post->comments()->toArray()),
             $post->createdAt(),
             $post->updatedAt()
         );

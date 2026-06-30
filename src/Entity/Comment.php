@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Enum\CommentStatus;
 use App\Enum\PostStatus;
 use App\Repository\CommentRepository;
 use DateTimeImmutable;
@@ -31,6 +32,9 @@ class Comment
         #[ORM\Column]
         private int $unlikes,
 
+        #[ORM\Column]
+        private CommentStatus $status,
+
         #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'posts')]
         #[ORM\JoinColumn(nullable: false)]
         private User $author,
@@ -56,6 +60,7 @@ class Comment
             $content,
             0,
             0,
+            CommentStatus::Published,
             $author,
             $post,
             new DateTimeImmutable(),
@@ -82,9 +87,32 @@ class Comment
         return $this->likes;
     }
 
+    public function addLike(): void
+    {
+        if ($this->post->status()->isArchived()) {
+            throw new LogicException('Like cannot be added to archived comment.');
+        }
+
+        $this->likes++;
+    }
+
     public function unlikes(): int
     {
         return $this->unlikes;
+    }
+
+    public function addUnlike(): void
+    {
+        if ($this->post->status()->isArchived()) {
+            throw new LogicException('Unlike cannot be added to archived comment.');
+        }
+
+        $this->unlikes++;
+    }
+
+    public function status(): CommentStatus
+    {
+        return $this->status;
     }
 
     public function post(): Post
@@ -105,5 +133,25 @@ class Comment
     public function updatedAt(): DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    public function archive(): void
+    {
+        if ($this->status->isArchived()) {
+            return;
+        }
+
+        $this->status = CommentStatus::Archived;
+        $this->updatedAt = new DateTimeImmutable();
+    }
+
+    public function publish(): void
+    {
+        if (!$this->status->isArchived()) {
+            return;
+        }
+
+        $this->status = CommentStatus::Published;
+        $this->updatedAt = new DateTimeImmutable();
     }
 }
