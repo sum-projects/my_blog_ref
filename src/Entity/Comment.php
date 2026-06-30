@@ -10,6 +10,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use LogicException;
+use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Uid\Uuid;
 
@@ -18,7 +19,7 @@ class Comment
 {
     public function __construct(
         #[ORM\Id]
-        #[ORM\Column]
+        #[ORM\Column(type: UuidType::NAME, unique: true)]
         private Uuid $id,
 
         #[ORM\Column(type: Types::TEXT)]

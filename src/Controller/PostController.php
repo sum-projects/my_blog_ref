@@ -2,12 +2,19 @@
 
 namespace App\Controller;
 
+use App\Controller\Mapper\PostMapper;
 use App\Controller\Request\CreatePostRequest;
 use App\Controller\Request\UpdatePostRequest;
+use App\Controller\Response\FullPost;
+use App\Controller\Response\SimplePost;
 use App\Entity\Post;
 use App\Entity\User;
 use App\Enum\PostStatus;
+use App\Query\FullPostQuery;
+use App\Query\ListPostsQuery;
 use App\Repository\PostRepository;
+use App\Repository\UserRepository;
+use App\Service\PostService;
 use Nelmio\ApiDocBundle\Attribute\Model;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -24,6 +31,9 @@ final class PostController extends AbstractController
 {
     public function __construct(
         private readonly PostRepository $postRepository,
+        private readonly FullPostQuery $fullPostQuery,
+        private readonly ListPostsQuery $listPostsQuery,
+        private readonly PostService $postService,
     ) {
     }
 
@@ -36,7 +46,7 @@ final class PostController extends AbstractController
                 new OA\Property(
                     property: 'item',
                     type: 'array',
-                    items: new OA\Items(ref: new Model(type: Post::class, groups: ['post:list'])),
+                    items: new OA\Items(ref: new Model(type: SimplePost::class)),
                 ),
                 new OA\Property(property: 'total', type: 'integer'),
             ]
@@ -44,28 +54,28 @@ final class PostController extends AbstractController
     )]
     public function list(): JsonResponse
     {
-        $posts = $this->postRepository->getList();
+        $posts = $this->listPostsQuery->get();
 
         return $this->json([
             'items' => $posts,
             'total' => $this->postRepository->countAll(),
-        ], context: ['groups' => ['post:list']]);
+        ]);
     }
 
     #[Route('/{id}', name: 'api_post_show', methods: ['GET'])]
     #[OA\Response(
         response: Response::HTTP_OK,
         description: 'Post',
-        content: new Model(type: Post::class, groups: ['post:show'])
+        content: new Model(type: FullPost::class)
     )]
     #[OA\Response( response: Response::HTTP_NOT_FOUND, description: 'Post nie znaleziony')]
     public function get(Uuid $id): JsonResponse
     {
-        $post = $this->postRepository->getOneById($id);
+        $post = $this->fullPostQuery->get($id);
         if ($post === null) {
             return $this->json([
                 'error' => 'Post nie istnieje.'
-            ], Response::HTTP_NOT_FOUND, context: ['groups' => ['post:show']]);
+            ], Response::HTTP_NOT_FOUND);
         }
 
         return $this->json($post);
@@ -76,14 +86,12 @@ final class PostController extends AbstractController
     #[OA\Response(
         response: Response::HTTP_CREATED,
         description: 'Post utworzono',
-        content: new Model(type: Post::class, groups: ['post:show'])
+        content: new Model(type: FullPost::class)
     )]
     public function create(#[MapRequestPayload] CreatePostRequest $request, #[CurrentUser] User $user): JsonResponse
     {
-        $post = Post::new($request->title, $request->content, $user);
-        $this->postRepository->save($post);
-
-        return $this->json($post, Response::HTTP_CREATED, context: ['groups' => ['post:show']]);
+        $post = $this->postService->newPost($request, $user);
+        return $this->json($post, Response::HTTP_CREATED);
     }
 
     #[Route('/{id}', name: 'api_post_update', methods: ['PUT'])]
@@ -91,14 +99,12 @@ final class PostController extends AbstractController
     #[OA\Response(
         response: Response::HTTP_OK,
         description: 'Post aktualizowano',
-        content: new Model(type: Post::class, groups: ['post:show'])
+        content: new Model(type: FullPost::class)
     )]
     public function update(#[MapRequestPayload] UpdatePostRequest $request, Uuid $id): JsonResponse
     {
-        $post = $this->postRepository->getOneById($id);
-        $post->change($request->toDTO());
-        $this->postRepository->save($post);
-        return $this->json($post, Response::HTTP_OK, context: ['groups' => ['post:show']]);
+        $updatePost = $this->postService->updatePost($request, $id);
+        return $this->json($updatePost, Response::HTTP_OK);
     }
 
     #[Route('/{id}/archive', name: 'api_post_archaive', methods: ['PUT'])]
@@ -108,14 +114,7 @@ final class PostController extends AbstractController
     )]
     public function archive(Uuid $id): JsonResponse
     {
-        $post = $this->postRepository->getOneById($id);
-        if ($post === null) {
-            return $this->json(null, Response::HTTP_NOT_FOUND);
-        }
-
-        $post->archive();
-        $this->postRepository->save($post);
-
+        $this->postService->archivePost($id);
         return $this->json(null, Response::HTTP_NO_CONTENT);
     }
 
@@ -127,14 +126,7 @@ final class PostController extends AbstractController
     #[OA\Response( response: Response::HTTP_NOT_FOUND, description: 'Post nie znaleziony')]
     public function publish(Uuid $id): JsonResponse
     {
-        $post = $this->postRepository->getOneById($id, PostStatus::Archived);
-        if ($post === null) {
-            return $this->json(null, Response::HTTP_NOT_FOUND);
-        }
-
-        $post->publish();
-        $this->postRepository->save($post);
-
+        $this->postService->publishPost($id);
         return $this->json(null, Response::HTTP_NO_CONTENT);
     }
 }

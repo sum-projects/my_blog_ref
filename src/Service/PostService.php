@@ -1,0 +1,64 @@
+<?php declare(strict_types=1);
+
+namespace App\Service;
+
+use App\Controller\Mapper\PostMapper;
+use App\Controller\Request\CreatePostRequest;
+use App\Controller\Request\UpdatePostRequest;
+use App\Controller\Response\FullPost;
+use App\Entity\Post;
+use App\Entity\User;
+use App\Enum\PostStatus;
+use App\Query\FullPostQuery;
+use App\Repository\PostRepository;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Uid\Uuid;
+
+class PostService
+{
+    public function __construct(
+        private readonly PostRepository $postRepository,
+        private PostMapper $postMapper,
+    ) {
+    }
+
+    public function newPost(CreatePostRequest $request, User $user): FullPost
+    {
+        $post = Post::new($request->title, $request->content, $user);
+        $this->postRepository->save($post);
+
+        return $this->postMapper->mapFullPost($post);
+    }
+
+    public function updatePost(UpdatePostRequest $request, Uuid $id): FullPost
+    {
+        $post = $this->postRepository->getOneById($id);
+        $post->change($request->toDTO());
+        $this->postRepository->save($post);
+
+        return $this->postMapper->mapFullPost($post);
+    }
+
+    public function archivePost(Uuid $id): void
+    {
+        $post = $this->postRepository->getOneById($id);
+        if ($post === null) {
+            return;
+        }
+
+        $post->archive();
+        $this->postRepository->save($post);
+    }
+
+    public function publishPost(Uuid $id): void
+    {
+        $post = $this->postRepository->getOneById($id, PostStatus::Archived);
+        if ($post === null) {
+            return;
+        }
+
+        $post->publish();
+        $this->postRepository->save($post);
+    }
+}
