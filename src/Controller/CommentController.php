@@ -112,7 +112,8 @@ final class CommentController extends AbstractController
     #[IsGranted(CommentVoter::ARCHIVE, 'post')]
     public function archive(CommentEntity $comment): JsonResponse
     {
-        if ($this->commentService->archiveComment($comment->id())) {
+        $result = $this->commentService->publishComment($comment->id());
+        if ($result) {
             return $this->json(null, Response::HTTP_NO_CONTENT);
         }
 
@@ -128,7 +129,8 @@ final class CommentController extends AbstractController
     #[IsGranted(CommentVoter::PUBLISH, 'post')]
     public function publish(CommentEntity $comment): JsonResponse
     {
-        if ($this->commentService->publishComment($comment->id())) {
+        $result = $this->commentService->publishComment($comment->id());
+        if ($result) {
             return $this->json(null, Response::HTTP_NO_CONTENT);
         }
 

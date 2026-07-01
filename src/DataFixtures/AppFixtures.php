@@ -4,6 +4,7 @@ namespace App\DataFixtures;
 
 use App\Entity\Comment;
 use App\Entity\Post;
+use App\Entity\PostStar;
 use App\Entity\User;
 use App\Enum\CommentStatus;
 use App\Enum\PostStatus;
@@ -30,6 +31,7 @@ class AppFixtures extends Fixture
         $faker = Faker::create();
 
         $authors = [];
+        $users = [];
         for ($i = 0; $i < 20; $i++) {
             if ($i === 2) {
                 $user = User::newAdmin('admin@blog.com', $faker->UserName());
@@ -39,6 +41,8 @@ class AppFixtures extends Fixture
             } else {
                 $user = User::newUser($faker->email(), $faker->UserName());
             }
+            $users[] = $user;
+
             $user->setPassword($this->passwordHasher->hashPassword($user, 'qwe'));
             $manager->persist($user);
 
@@ -55,12 +59,14 @@ class AppFixtures extends Fixture
                 $i % 15 === 0 ? PostStatus::Archived : PostStatus::Published,
                 $authors[array_rand($authors)],
                 new ArrayCollection(),
+                new ArrayCollection(),
                 DateTimeImmutable::createFromMutable($date),
                 DateTimeImmutable::createFromMutable($date),
             );
             $posts[]= $post;
 
             $manager->persist($post);
+
         }
 
         /**
@@ -70,7 +76,7 @@ class AppFixtures extends Fixture
             if ($post->status()->isArchived()) {
                 continue;
             }
-            for ($i = 0; $i < random_int(0, 20); $i++) {
+            for ($i = 0; $i < random_int(0, 60); $i++) {
                 $comment = new Comment(
                     Uuid::v4(),
                     $faker->text(1000),
@@ -84,6 +90,24 @@ class AppFixtures extends Fixture
                 );
                 $post->setComment($comment);
                 $manager->persist($comment);
+            }
+
+            $usersForRating = $users;
+            shuffle($usersForRating);
+
+            $ratingsCount = random_int(0, count($usersForRating));
+
+            for ($i = 0; $i < $ratingsCount; $i++) {
+                $star = new PostStar(
+                    Uuid::v4(),
+                    $faker->randomElement(range(1.0, 5.0, 0.5)),
+                    $post,
+                    $usersForRating[$i],
+                    new DateTimeImmutable(),
+                    new DateTimeImmutable(),
+                );
+
+                $manager->persist($star);
             }
 
         }

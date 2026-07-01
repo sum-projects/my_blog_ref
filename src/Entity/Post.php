@@ -22,15 +22,12 @@ class Post
     public function __construct(
         #[ORM\Id]
         #[ORM\Column(type: UuidType::NAME, unique: true)]
-        #[Groups(['post:list'])]
         private Uuid $id,
 
         #[ORM\Column(length: 255)]
-        #[Groups(['post:list', 'post:show'])]
         private string $title,
 
         #[ORM\Column(type: Types::TEXT)]
-        #[Groups(['post:list', 'post:show'])]
         private string $content,
 
         #[ORM\Column(type: Types::ENUM)]
@@ -44,15 +41,18 @@ class Post
          * @var Collection<int, Comment>
          */
         #[ORM\OneToMany(targetEntity: Comment::class, mappedBy: 'post', orphanRemoval: true)]
-        #[Groups(['post:show'])]
         private Collection $comments,
 
+        /**
+         * @var Collection<int, PostStar>
+         */
+        #[ORM\OneToMany(targetEntity: PostStar::class, mappedBy: 'post', orphanRemoval: true)]
+        private Collection $stars,
+
         #[ORM\Column]
-        #[Groups(['post:list', 'post:show'])]
         private DateTimeImmutable $createdAt,
 
         #[ORM\Column]
-        #[Groups(['post:list', 'post:show'])]
         private DateTimeImmutable $updatedAt,
     ) {
     }
@@ -65,6 +65,7 @@ class Post
             $content,
             PostStatus::Published,
             $author,
+            new ArrayCollection(),
             new ArrayCollection(),
             new DateTimeImmutable(),
             new DateTimeImmutable(),
@@ -102,6 +103,14 @@ class Post
     public function comments(): Collection
     {
         return $this->comments;
+    }
+
+    /**
+     * @return Collection<int, PostStar>
+     */
+    public function stars(): Collection
+    {
+        return $this->stars;
     }
 
     public function createdAt(): DateTimeImmutable
