@@ -42,12 +42,15 @@ class PostRepository extends ServiceEntityRepository
     /**
      * @return array<Post>
      */
-    public function getList(): array
+    public function getList(int $offset, int $limit): array
     {
         return $this->createQueryBuilder('p')
             ->select('p')
             ->where('p.status = :status')
             ->setParameter('status', PostStatus::Published)
+            ->orderBy('p.createdAt', 'DESC')
+            ->setFirstResult($offset)
+            ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
     }

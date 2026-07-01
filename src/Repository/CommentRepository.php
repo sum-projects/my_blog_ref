@@ -15,17 +15,19 @@ use Symfony\Component\Uid\Uuid;
  */
 class CommentRepository extends ServiceEntityRepository
 {
+    private const COMMENT_LIMIT = 20;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Comment::class);
     }
 
-    public function countForPost(Post $post): int
+    public function countForPost(Uuid $postId): int
     {
         return (int) $this->createQueryBuilder('c')
-            ->where('c.post = :post')
-            ->setParameter('post', $post)
             ->select('COUNT(c.id)')
+            ->where('c.post = :postId')
+            ->setParameter('postId', $postId, UuidType::NAME)
             ->getQuery()
             ->getSingleScalarResult();
     }
@@ -36,22 +38,26 @@ class CommentRepository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
     }
 
-    public function getOneBy(Uuid $id): ?Comment
+    public function getOneBy(Uuid $commentId): ?Comment
     {
         return $this->createQueryBuilder('c')
             ->select('c')
-            ->where('p.id = :id')
-            ->setParameter('id', $id, UuidType::NAME)
+            ->where('c.id = :id')
+            ->setParameter('id', $commentId, UuidType::NAME)
             ->getQuery()
             ->getOneOrNullResult();
     }
 
-    public function getListBy(Post $post): array
+    public function getListBy(Uuid $postId, int $offset, int $limit): array
     {
         return $this->createQueryBuilder('c')
-            ->select('c')
-            ->where('p.post = :post')
-            ->setParameter('post', $post)
+            ->select('c, c.like + c.unlike as total')
+            ->where('c.post = :postId')
+            ->setParameter('postId', $postId, UuidType::NAME)
+            ->orderBy('total', 'DESC')
+            ->orderBy('c.createdAt', 'DESC')
+            ->setFirstResult($offset)
+            ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
     }

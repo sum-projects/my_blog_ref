@@ -3,9 +3,11 @@
 namespace App\Query;
 
 use App\Controller\Mapper\PostMapper;
+use App\Controller\Request\PaginationQuery;
 use App\Controller\Response\Comment;
 use App\Entity\Post;
 use App\Repository\CommentRepository;
+use Symfony\Component\Uid\Uuid;
 
 final readonly class ListCommentsQuery
 {
@@ -15,9 +17,9 @@ final readonly class ListCommentsQuery
     ) {
     }
 
-    public function get(Post $post): array
+    public function get(Uuid $id, PaginationQuery $query): array
     {
-        $comments = $this->commentRepository->getListBy($post);
+        $comments = $this->commentRepository->getListBy($id, $query->offset(), $query->limit);
         return array_map(fn (\App\Entity\Comment $comment): Comment => $this->postMapper->mapComment($comment), $comments);
     }
 }

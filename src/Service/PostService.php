@@ -4,12 +4,14 @@ namespace App\Service;
 
 use App\Controller\Mapper\PostMapper;
 use App\Controller\Request\CreatePostRequest;
+use App\Controller\Request\PaginationQuery;
 use App\Controller\Request\UpdatePostRequest;
 use App\Controller\Response\FullPost;
 use App\Entity\Post;
 use App\Entity\User;
 use App\Enum\PostStatus;
 use App\Query\FullPostQuery;
+use App\Repository\CommentRepository;
 use App\Repository\PostRepository;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,24 +22,27 @@ class PostService
     public function __construct(
         private readonly PostRepository $postRepository,
         private PostMapper $postMapper,
+        private readonly CommentRepository $commentRepository,
     ) {
     }
 
-    public function newPost(CreatePostRequest $request, User $user): FullPost
+    public function newPost(CreatePostRequest $request, User $user, PaginationQuery $query): FullPost
     {
         $post = Post::new($request->title, $request->content, $user);
         $this->postRepository->save($post);
+        $comments = $this->commentRepository->getListBy($post->id(), $query->offset(), $query->limit);
 
-        return $this->postMapper->mapFullPost($post);
+        return $this->postMapper->mapFullPost($post, $comments);
     }
 
-    public function updatePost(UpdatePostRequest $request, Uuid $id): FullPost
+    public function updatePost(UpdatePostRequest $request, Uuid $id, PaginationQuery $query): FullPost
     {
         $post = $this->postRepository->getOneById($id);
         $post->change($request->toDTO());
         $this->postRepository->save($post);
+        $comments = $this->commentRepository->getListBy($id, $query->offset(), $query->limit);
 
-        return $this->postMapper->mapFullPost($post);
+        return $this->postMapper->mapFullPost($post, $comments);
     }
 
     public function archivePost(Uuid $id): bool

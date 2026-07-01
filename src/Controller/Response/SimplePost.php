@@ -11,6 +11,7 @@ final readonly class SimplePost
         public string $title,
         public string $content,
         public string $authorEmail,
+        public int $commentCount,
         public DateTimeImmutable $createdAt,
         public DateTimeImmutable $updatedAt,
     ) {

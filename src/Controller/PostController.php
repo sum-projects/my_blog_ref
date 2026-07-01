@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Controller\Mapper\PostMapper;
 use App\Controller\Request\CreatePostRequest;
+use App\Controller\Request\PaginationQuery;
 use App\Controller\Request\UpdatePostRequest;
 use App\Controller\Response\FullPost;
 use App\Controller\Response\SimplePost;
@@ -20,6 +21,8 @@ use Nelmio\ApiDocBundle\Attribute\Model;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 use OpenApi\Attributes as OA;
@@ -54,9 +57,9 @@ final class PostController extends AbstractController
             ]
         )
     )]
-    public function list(): JsonResponse
+    public function list(#[MapQueryString] PaginationQuery $paginationQuery): JsonResponse
     {
-        $posts = $this->listPostsQuery->get();
+        $posts = $this->listPostsQuery->get($paginationQuery);
 
         return $this->json([
             'items' => $posts,
@@ -71,9 +74,9 @@ final class PostController extends AbstractController
         content: new Model(type: FullPost::class)
     )]
     #[OA\Response( response: Response::HTTP_NOT_FOUND, description: 'Post nie znaleziony')]
-    public function get(Uuid $id): JsonResponse
+    public function get(Uuid $id, #[MapQueryString] PaginationQuery $paginationQuery): JsonResponse
     {
-        $post = $this->fullPostQuery->get($id);
+        $post = $this->fullPostQuery->get($id, $paginationQuery);
         if ($post === null) {
             return $this->json([
                 'error' => 'Post nie istnieje.'
@@ -91,9 +94,9 @@ final class PostController extends AbstractController
         content: new Model(type: FullPost::class)
     )]
     #[IsGranted('ROLE_AUTHOR')]
-    public function create(#[MapRequestPayload] CreatePostRequest $request, #[CurrentUser] User $user): JsonResponse
+    public function create(#[MapRequestPayload] CreatePostRequest $request, #[CurrentUser] User $user, #[MapQueryString] PaginationQuery $paginationQuery): JsonResponse
     {
-        $post = $this->postService->newPost($request, $user);
+        $post = $this->postService->newPost($request, $user, $paginationQuery);
         return $this->json($post, Response::HTTP_CREATED);
     }
 
@@ -105,9 +108,9 @@ final class PostController extends AbstractController
         content: new Model(type: FullPost::class)
     )]
     #[IsGranted(PostVoter::EDIT, 'post')]
-    public function update(#[MapRequestPayload] UpdatePostRequest $request, Post $post): JsonResponse
+    public function update(#[MapRequestPayload] UpdatePostRequest $request, Post $post, #[MapQueryString] PaginationQuery $paginationQuery): JsonResponse
     {
-        $updatePost = $this->postService->updatePost($request, $post->id());
+        $updatePost = $this->postService->updatePost($request, $post->id(), $paginationQuery);
         return $this->json($updatePost, Response::HTTP_OK);
     }
 

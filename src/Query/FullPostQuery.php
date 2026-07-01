@@ -3,7 +3,9 @@
 namespace App\Query;
 
 use App\Controller\Mapper\PostMapper;
+use App\Controller\Request\PaginationQuery;
 use App\Controller\Response\FullPost;
+use App\Repository\CommentRepository;
 use App\Repository\PostRepository;
 use Symfony\Component\Uid\Uuid;
 
@@ -12,18 +14,20 @@ final readonly class FullPostQuery
     public function __construct(
         private PostRepository $postRepository,
         private PostMapper $postMapper,
+        private CommentRepository $commentRepository,
     ) {
     }
 
-    public function get(Uuid $id): ?FullPost
+    public function get(Uuid $id, PaginationQuery $query): ?FullPost
     {
         $post = $this->postRepository->getOneById($id);
+        $comments = $this->commentRepository->getListBy($id, $query->offset(), $query->limit);
 
         if ($post === null) {
             return null;
         }
 
-        return $this->postMapper->mapFullPost($post);
+        return $this->postMapper->mapFullPost($post, $comments);
     }
 
 }

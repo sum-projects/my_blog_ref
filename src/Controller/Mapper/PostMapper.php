@@ -30,19 +30,20 @@ class PostMapper
             $post->title(),
             substr($post->content(), 0, 100),
             $post->author()->email(),
+            $post->comments()->count(),
             $post->createdAt(),
             $post->updatedAt()
         );
     }
 
-    public function mapFullPost(Post $post): FullPost
+    public function mapFullPost(Post $post, array $comments): FullPost
     {
         return new FullPost(
             $post->id()->toString(),
             $post->title(),
             $post->content(),
             $post->author()->email(),
-            array_map(fn (Comment $comment): CommentResponse => $this->mapComment($comment), $post->comments()->toArray()),
+            array_map(fn (Comment $comment): CommentResponse => $this->mapComment($comment), $comments),
             $post->createdAt(),
             $post->updatedAt()
         );

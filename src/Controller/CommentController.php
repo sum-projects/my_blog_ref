@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Controller\Request\CreateCommentRequest;
+use App\Controller\Request\PaginationQuery;
 use App\Controller\Response\Comment;
 use App\Entity\Comment as CommentEntity;
 use App\Entity\Post;
@@ -17,6 +18,7 @@ use Nelmio\ApiDocBundle\Attribute\Model;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
@@ -24,7 +26,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Uid\Uuid;
 use OpenApi\Attributes as OA;
 
-#[Route('/api/')]
+#[Route('/api')]
+#[OA\Tag('Comments')]
 final class CommentController extends AbstractController
 {
     public function __construct(
@@ -49,13 +52,13 @@ final class CommentController extends AbstractController
             ]
         )
     )]
-    public function list(Post $post): JsonResponse
+    public function list(Uuid $id, #[MapQueryString] PaginationQuery $paginationQuery): JsonResponse
     {
-        $comments = $this->listCommentsQuery->get($post);
+        $comments = $this->listCommentsQuery->get($id, $paginationQuery);
 
         return $this->json([
             'items' => $comments,
-            'total' => $this->commentRepository->countForPost($post),
+            'total' => $this->commentRepository->countForPost($id),
         ]);
     }
 
@@ -67,9 +70,9 @@ final class CommentController extends AbstractController
         content: new Model(type: Comment::class)
     )]
     #[IsGranted('ROLE_USER')]
-    public function create(#[MapRequestPayload] CreateCommentRequest $request, #[CurrentUser] User $user, Post $post): JsonResponse
+    public function create(#[MapRequestPayload] CreateCommentRequest $request, #[CurrentUser] User $user, Uuid $id): JsonResponse
     {
-        $comment = $this->commentService->newComment($request, $user, $post);
+        $comment = $this->commentService->newComment($request, $user, $id);
         return $this->json($comment, Response::HTTP_CREATED);
 
     }
