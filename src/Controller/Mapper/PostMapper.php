@@ -7,7 +7,7 @@ use App\Controller\Response\FullPost;
 use App\Controller\Response\PostStar;
 use App\Controller\Response\SimplePost;
 use App\DTO\PostStar as PostStarDTO;
-use App\Entity\Comment;
+use App\DTO\Comment;
 use App\Entity\Post;
 
 class PostMapper
@@ -15,13 +15,13 @@ class PostMapper
     public function mapComment(Comment $comment): CommentResponse
     {
         return new CommentResponse(
-            $comment->id()->toString(),
-            $comment->content(),
-            $comment->likes(),
-            $comment->unlikes(),
-            $comment->author()->email(),
-            $comment->createdAt(),
-            $comment->updatedAt()
+            $comment->id,
+            $comment->content,
+            $comment->likes,
+            $comment->unlikes,
+            $comment->authorEmail,
+            $comment->createdAt,
+            $comment->updatedAt,
         );
     }
 
@@ -35,7 +35,7 @@ class PostMapper
             $post->comments()->count(),
             new PostStar($postStar->total, $postStar->mean),
             $post->createdAt(),
-            $post->updatedAt()
+            $post->updatedAt(),
         );
     }
 
@@ -49,7 +49,7 @@ class PostMapper
             array_map(fn (Comment $comment): CommentResponse => $this->mapComment($comment), $comments),
             new PostStar($postStar->total, $postStar->mean),
             $post->createdAt(),
-            $post->updatedAt()
+            $post->updatedAt(),
         );
     }
 }

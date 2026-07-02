@@ -1,10 +1,11 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace App\Repository;
 
 use App\Entity\Comment;
-use App\Entity\Post;
-use App\Enum\PostStatus;
+use App\DTO\Comment as CommentDTO;
+use App\Entity\CommentVote;
+use App\Enum\CommentVote as CommentVoteEnum;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bridge\Doctrine\Types\UuidType;
@@ -50,16 +51,43 @@ class CommentRepository extends ServiceEntityRepository
 
     public function getListBy(Uuid $postId, int $offset, int $limit): array
     {
-        return $this->createQueryBuilder('c')
-            ->select('c, c.like + c.unlike as total')
-            ->where('c.post = :postId')
-            ->setParameter('postId', $postId, UuidType::NAME)
+        $results = $this->createQueryBuilder('c')
+            ->select([
+                'c AS comment',
+                'SUM(CASE WHEN cv.vote = :like THEN 1 ELSE 0 END) AS likes',
+                'SUM(CASE WHEN cv.vote = :unlike THEN 1 ELSE 0 END) AS unlikes',
+                '(likes + unlikes) AS total',
+            ])
+            ->leftJoin('c.votes', 'cv')
+            ->where('c.post = :post')
+            ->setParameter('post', $postId, UuidType::NAME)
+            ->setParameter('like', CommentVoteEnum::LIKE)
+            ->setParameter('unlike', CommentVoteEnum::UNLIKE)
+            ->groupBy('c.id')
             ->orderBy('total', 'DESC')
-            ->orderBy('c.createdAt', 'DESC')
+            ->addOrderBy('c.createdAt', 'DESC')
             ->setFirstResult($offset)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
+
+        return array_map(
+            static function (array $row): CommentDTO {
+                /** @var Comment $comment */
+                $comment = $row['comment'];
+
+                return new CommentDTO(
+                    $comment->id()->toString(),
+                    $comment->content(),
+                    (int) $row['likes'],
+                    (int) $row['unlikes'],
+                    $comment->author()->email(),
+                    $comment->createdAt(),
+                    $comment->updatedAt(),
+                );
+            },
+            $results
+        );
     }
 
     //    /**

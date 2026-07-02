@@ -26,11 +26,11 @@ class Comment
         #[ORM\Column(type: Types::TEXT)]
         private string $content,
 
-        #[ORM\Column]
-        private int $likes,
-
-        #[ORM\Column]
-        private int $unlikes,
+        /**
+         * @var Collection<int, CommentVote>
+         */
+        #[ORM\OneToMany(targetEntity: CommentVote::class, mappedBy: 'comment', orphanRemoval: true)]
+        private Collection $votes,
 
         #[ORM\Column]
         private CommentStatus $status,
@@ -58,8 +58,7 @@ class Comment
         $self = new self(
             Uuid::v4(),
             $content,
-            0,
-            0,
+            new ArrayCollection(),
             CommentStatus::Published,
             $author,
             $post,
@@ -80,6 +79,11 @@ class Comment
     public function content(): string
     {
         return $this->content;
+    }
+
+    public function votes(): Collection
+    {
+        return $this->votes;
     }
 
     public function likes(): int

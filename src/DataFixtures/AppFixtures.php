@@ -3,10 +3,12 @@
 namespace App\DataFixtures;
 
 use App\Entity\Comment;
+use App\Entity\CommentVote;
 use App\Entity\Post;
 use App\Entity\PostStar;
 use App\Entity\User;
 use App\Enum\CommentStatus;
+use App\Enum\CommentVote as CommentVoteEnum;
 use App\Enum\PostStatus;
 use App\Enum\RoleUser;
 use DateTimeImmutable;
@@ -69,6 +71,7 @@ class AppFixtures extends Fixture
 
         }
 
+        $comments = [];
         /**
          * @var Post $post
          */
@@ -80,14 +83,14 @@ class AppFixtures extends Fixture
                 $comment = new Comment(
                     Uuid::v4(),
                     $faker->text(1000),
-                    random_int(0, 100),
-                    random_int(0, 100),
+                    new ArrayCollection(),
                     $i % 15 === 0 ? CommentStatus::Archived : CommentStatus::Published,
                     $authors[array_rand($authors)],
                     $post,
                     new DateTimeImmutable(),
                     new DateTimeImmutable(),
                 );
+                $comments[] = $comment;
                 $post->setComment($comment);
                 $manager->persist($comment);
             }
@@ -110,6 +113,39 @@ class AppFixtures extends Fixture
                 $manager->persist($star);
             }
 
+        }
+
+        /**
+         * @var Comment $comment
+         */
+        foreach ($comments as $comment) {
+            $usersForVoting = $users;
+            shuffle($usersForVoting);
+
+            $votingCount = random_int(0, count($usersForVoting));
+
+            for ($i = 0; $i < $votingCount; $i++) {
+                $j = random_int(0, 100);
+
+                if ($j <= 50) {
+                    $vote = CommentVoteEnum::NONE;
+                } elseif ($j <= 85) {
+                    $vote = CommentVoteEnum::LIKE;
+                } else {
+                    $vote = CommentVoteEnum::UNLIKE;
+                }
+
+                $commentVote = new CommentVote(
+                    Uuid::v4(),
+                    $vote,
+                    $usersForVoting[$i],
+                    $comment,
+                    new DateTimeImmutable(),
+                    new DateTimeImmutable(),
+                );
+
+                $manager->persist($commentVote);
+            }
         }
 
         $manager->flush();
