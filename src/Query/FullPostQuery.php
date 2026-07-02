@@ -7,6 +7,7 @@ use App\Controller\Request\PaginationQuery;
 use App\Controller\Response\FullPost;
 use App\Repository\CommentRepository;
 use App\Repository\PostRepository;
+use App\Repository\PostStarRepository;
 use Symfony\Component\Uid\Uuid;
 
 final readonly class FullPostQuery
@@ -15,6 +16,7 @@ final readonly class FullPostQuery
         private PostRepository $postRepository,
         private PostMapper $postMapper,
         private CommentRepository $commentRepository,
+        private PostStarRepository $postStarRepository,
     ) {
     }
 
@@ -27,7 +29,9 @@ final readonly class FullPostQuery
             return null;
         }
 
-        return $this->postMapper->mapFullPost($post, $comments);
+        $postStar = $this->postStarRepository->countForPost($id);
+
+        return $this->postMapper->mapFullPost($post, $postStar, $comments);
     }
 
 }

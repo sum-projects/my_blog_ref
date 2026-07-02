@@ -18,6 +18,7 @@ final readonly class FullPost
          * @var array<Comment>
          */
         public array $comments,
+        public PostStar $star,
         public DateTimeImmutable $createdAt,
         public DateTimeImmutable $updatedAt,
     ) {

@@ -1,7 +1,8 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\DTO\PostStar as PostStarDTO;
 use App\Entity\PostStar;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -36,14 +37,23 @@ class PostStarRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
-    public function countForPost($postId): int
+    public function countForPost($postId): PostStarDTO
     {
-        return (int) $this->createQueryBuilder('s')
-            ->select('COUNT(s.id)')
+        $result = $this->createQueryBuilder('s')
+            ->select('COUNT(s.id) as total, AVG(s.star) as mean')
             ->where('s.post = :postId')
             ->setParameter('postId', $postId, UuidType::NAME)
             ->getQuery()
-            ->getSingleScalarResult();
+            ->getSingleResult();
+
+        if (!isset($result['total'])) {
+            return new PostStarDTO(0, 0);
+        }
+
+        return new PostStarDTO(
+            (int) $result['total'],
+            round((float) $result['mean'], 2),
+        );
     }
 
     //    /**
