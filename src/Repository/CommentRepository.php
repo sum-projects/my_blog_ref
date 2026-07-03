@@ -1,24 +1,28 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace App\Repository;
 
 use App\Entity\Comment;
-use App\Entity\Post;
-use App\Enum\PostStatus;
+use App\DTO\Comment as CommentDTO;
+use App\Entity\CommentVote;
+use App\Enum\CommentVote as CommentVoteEnum;
+use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
+use Doctrine\DBAL\Connection;
 
 /**
  * @extends ServiceEntityRepository<Comment>
  */
 class CommentRepository extends ServiceEntityRepository
 {
-    private const COMMENT_LIMIT = 20;
-
-    public function __construct(ManagerRegistry $registry)
-    {
+    public function __construct(
+        ManagerRegistry $registry,
+        private readonly Connection $connection,
+    ) {
         parent::__construct($registry, Comment::class);
     }
 
@@ -50,16 +54,62 @@ class CommentRepository extends ServiceEntityRepository
 
     public function getListBy(Uuid $postId, int $offset, int $limit): array
     {
-        return $this->createQueryBuilder('c')
-            ->select('c, c.like + c.unlike as total')
-            ->where('c.post = :postId')
-            ->setParameter('postId', $postId, UuidType::NAME)
-            ->orderBy('total', 'DESC')
-            ->orderBy('c.createdAt', 'DESC')
-            ->setFirstResult($offset)
-            ->setMaxResults($limit)
-            ->getQuery()
-            ->getResult();
+        $sql = <<<SQL
+    SELECT
+        c.id AS id,
+        c.content,
+        u.email,
+        c.created_at,
+        c.updated_at,
+
+        SUM(cv.vote = 1) AS likes,
+        SUM(cv.vote = 2) AS unlikes,
+        COUNT(cv.id) AS total
+
+    FROM comment c
+
+    LEFT JOIN comment_vote cv
+        ON cv.comment_id = c.id
+
+    INNER JOIN user u
+        ON u.id = c.author_id
+
+    WHERE c.post_id = ?
+
+    GROUP BY c.id
+
+    ORDER BY total DESC,
+             c.created_at DESC
+
+    LIMIT ?, ?
+    SQL;
+
+        $rows = $this->connection->fetchAllAssociative(
+            $sql,
+            [
+                $postId->toBinary(),
+                $offset,
+                $limit,
+            ],
+            [
+                ParameterType::BINARY,
+                ParameterType::INTEGER,
+                ParameterType::INTEGER,
+            ]
+        );
+
+        return array_map(
+            static fn(array $row) => new CommentDTO(
+                Uuid::fromBinary($row['id'])->toString(),
+                $row['content'],
+                (int) $row['likes'],
+                (int) $row['unlikes'],
+                $row['email'],
+                new DateTimeImmutable($row['created_at']),
+                new DateTimeImmutable($row['updated_at']),
+            ),
+            $rows
+        );
     }
 
     //    /**

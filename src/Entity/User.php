@@ -61,6 +61,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         #[ORM\OneToMany(targetEntity: PostStar::class, mappedBy: 'author', orphanRemoval: true)]
         private Collection $stars,
 
+        /**
+         * @var Collection<int, CommentVote>
+         */
+        #[ORM\OneToMany(targetEntity: CommentVote::class, mappedBy: 'author', orphanRemoval: true)]
+        private Collection $commentVotes,
+
         #[ORM\Column]
         #[Groups(['user:me'])]
         private DateTimeImmutable $createdAt,
@@ -81,6 +87,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
             new ArrayCollection(),
             new ArrayCollection(),
             new ArrayCollection(),
+            new ArrayCollection(),
             new DateTimeImmutable(),
             new DateTimeImmutable(),
         );
@@ -97,6 +104,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
             new ArrayCollection(),
             new ArrayCollection(),
             new ArrayCollection(),
+            new ArrayCollection(),
             new DateTimeImmutable(),
             new DateTimeImmutable(),
         );
@@ -110,6 +118,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
             ['ROLE_AUTHOR'],
             '',
             $username,
+            new ArrayCollection(),
             new ArrayCollection(),
             new ArrayCollection(),
             new ArrayCollection(),
@@ -155,6 +164,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function stars(): Collection
     {
         return $this->stars;
+    }
+
+    /**
+     * @return Collection<int, CommentVote>
+     */
+    public function commentVotes(): Collection
+    {
+        return $this->commentVotes;
     }
 
     public function createdAt(): DateTimeImmutable

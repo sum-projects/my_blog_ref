@@ -33,24 +33,6 @@ class CommentService
         return $this->postMapper->mapComment($comment);
     }
 
-    public function likeComment(Uuid $id): Comment
-    {
-        $comment = $this->commentRepository->getOneBy($id);
-        $comment->addLike();
-        $this->commentRepository->save($comment);
-
-        return $this->postMapper->mapComment($comment);
-    }
-
-    public function unlikeComment(Uuid $id): Comment
-    {
-        $comment = $this->commentRepository->getOneBy($id);
-        $comment->addUnlike();
-        $this->commentRepository->save($comment);
-
-        return $this->postMapper->mapComment($comment);
-    }
-
     public function archiveComment(Uuid $id): bool
     {
         $comment = $this->commentRepository->getOneBy($id);

@@ -77,32 +77,6 @@ final class CommentController extends AbstractController
 
     }
 
-    #[Route('/comments/{id}/like', name: 'api_post_comment_like', methods: ['POST'])]
-    #[OA\Response(
-        response: Response::HTTP_OK,
-        description: 'Dodano like',
-        content: new Model(type: Comment::class)
-    )]
-    #[IsGranted('ROLE_USER')]
-    public function like(Uuid $id): JsonResponse
-    {
-        $comment = $this->commentService->likeComment($id);
-        return $this->json($comment, Response::HTTP_OK);
-    }
-
-    #[Route('/comments/{id}/unlike', name: 'api_post_comment_unlike', methods: ['POST'])]
-    #[OA\Response(
-        response: Response::HTTP_OK,
-        description: 'Dodano unlike',
-        content: new Model(type: Comment::class)
-    )]
-    #[IsGranted('ROLE_USER')]
-    public function unlike(Uuid $id): JsonResponse
-    {
-        $comment = $this->commentService->unlikeComment($id);
-        return $this->json($comment, Response::HTTP_OK);
-    }
-
     #[Route('/comments/{id}/archive', name: 'api_post_comment_archive', methods: ['POST'])]
     #[OA\Response(
         response: Response::HTTP_NO_CONTENT,
