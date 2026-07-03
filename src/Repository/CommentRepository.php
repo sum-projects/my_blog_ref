@@ -6,20 +6,23 @@ use App\Entity\Comment;
 use App\DTO\Comment as CommentDTO;
 use App\Entity\CommentVote;
 use App\Enum\CommentVote as CommentVoteEnum;
+use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
+use Doctrine\DBAL\Connection;
 
 /**
  * @extends ServiceEntityRepository<Comment>
  */
 class CommentRepository extends ServiceEntityRepository
 {
-    private const COMMENT_LIMIT = 20;
-
-    public function __construct(ManagerRegistry $registry)
-    {
+    public function __construct(
+        ManagerRegistry $registry,
+        private readonly Connection $connection,
+    ) {
         parent::__construct($registry, Comment::class);
     }
 
@@ -51,42 +54,61 @@ class CommentRepository extends ServiceEntityRepository
 
     public function getListBy(Uuid $postId, int $offset, int $limit): array
     {
-        $results = $this->createQueryBuilder('c')
-            ->select([
-                'c AS comment',
-                'SUM(CASE WHEN cv.vote = :like THEN 1 ELSE 0 END) AS likes',
-                'SUM(CASE WHEN cv.vote = :unlike THEN 1 ELSE 0 END) AS unlikes',
-                '(likes + unlikes) AS total',
-            ])
-            ->leftJoin('c.votes', 'cv')
-            ->where('c.post = :post')
-            ->setParameter('post', $postId, UuidType::NAME)
-            ->setParameter('like', CommentVoteEnum::LIKE)
-            ->setParameter('unlike', CommentVoteEnum::UNLIKE)
-            ->groupBy('c.id')
-            ->orderBy('total', 'DESC')
-            ->addOrderBy('c.createdAt', 'DESC')
-            ->setFirstResult($offset)
-            ->setMaxResults($limit)
-            ->getQuery()
-            ->getResult();
+        $sql = <<<SQL
+    SELECT
+        c.id AS id,
+        c.content,
+        u.email,
+        c.created_at,
+        c.updated_at,
+
+        SUM(cv.vote = 1) AS likes,
+        SUM(cv.vote = 2) AS unlikes,
+        COUNT(cv.id) AS total
+
+    FROM comment c
+
+    LEFT JOIN comment_vote cv
+        ON cv.comment_id = c.id
+
+    INNER JOIN user u
+        ON u.id = c.author_id
+
+    WHERE c.post_id = ?
+
+    GROUP BY c.id
+
+    ORDER BY total DESC,
+             c.created_at DESC
+
+    LIMIT ?, ?
+    SQL;
+
+        $rows = $this->connection->fetchAllAssociative(
+            $sql,
+            [
+                $postId->toBinary(),
+                $offset,
+                $limit,
+            ],
+            [
+                ParameterType::BINARY,
+                ParameterType::INTEGER,
+                ParameterType::INTEGER,
+            ]
+        );
 
         return array_map(
-            static function (array $row): CommentDTO {
-                /** @var Comment $comment */
-                $comment = $row['comment'];
-
-                return new CommentDTO(
-                    $comment->id()->toString(),
-                    $comment->content(),
-                    (int) $row['likes'],
-                    (int) $row['unlikes'],
-                    $comment->author()->email(),
-                    $comment->createdAt(),
-                    $comment->updatedAt(),
-                );
-            },
-            $results
+            static fn(array $row) => new CommentDTO(
+                Uuid::fromBinary($row['id'])->toString(),
+                $row['content'],
+                (int) $row['likes'],
+                (int) $row['unlikes'],
+                $row['email'],
+                new DateTimeImmutable($row['created_at']),
+                new DateTimeImmutable($row['updated_at']),
+            ),
+            $rows
         );
     }
 

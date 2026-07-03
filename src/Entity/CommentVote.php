@@ -84,7 +84,7 @@ class CommentVote
         }
 
         $this->updatedAt = new DateTimeImmutable();
-        $this->vote = CommentVoteEnum::UNLIKE;
+        $this->vote = CommentVoteEnum::LIKE;
     }
 
     public function changeUnlike(): void
@@ -95,6 +95,6 @@ class CommentVote
         }
 
         $this->updatedAt = new DateTimeImmutable();
-        $this->vote = CommentVoteEnum::LIKE;
+        $this->vote = CommentVoteEnum::UNLIKE;
     }
 }

@@ -86,34 +86,6 @@ class Comment
         return $this->votes;
     }
 
-    public function likes(): int
-    {
-        return $this->likes;
-    }
-
-    public function addLike(): void
-    {
-        if ($this->post->status()->isArchived()) {
-            throw new LogicException('Like cannot be added to archived comment.');
-        }
-
-        $this->likes++;
-    }
-
-    public function unlikes(): int
-    {
-        return $this->unlikes;
-    }
-
-    public function addUnlike(): void
-    {
-        if ($this->post->status()->isArchived()) {
-            throw new LogicException('Unlike cannot be added to archived comment.');
-        }
-
-        $this->unlikes++;
-    }
-
     public function status(): CommentStatus
     {
         return $this->status;
