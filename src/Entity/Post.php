@@ -4,6 +4,8 @@ namespace App\Entity;
 
 use App\DTO\ChangePost;
 use App\Enum\PostStatus;
+use App\Enum\RoleUser;
+use App\Exception\AuthorizationException;
 use App\Repository\PostRepository;
 use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -32,6 +34,10 @@ class Post
 
         #[ORM\Column(type: Types::ENUM)]
         private PostStatus $status,
+
+        #[ORM\Column(type: Types::ENUM, nullable: true)]
+        #[ORM\JoinColumn(nullable: true)]
+        private ?RoleUser $archiveBy,
 
         #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'posts')]
         #[ORM\JoinColumn(nullable: false)]
@@ -63,7 +69,8 @@ class Post
             Uuid::v4(),
             $title,
             $content,
-            PostStatus::Published,
+            PostStatus::Draft,
+            null,
             $author,
             new ArrayCollection(),
             new ArrayCollection(),
@@ -90,6 +97,11 @@ class Post
     public function status(): PostStatus
     {
         return $this->status;
+    }
+
+    public function archiveBy(): ?RoleUser
+    {
+        return $this->archiveBy;
     }
 
     public function author(): User
@@ -148,25 +160,59 @@ class Post
         }
     }
 
-    public  function archive(): void
+    public  function archive(User $user): void
     {
         if ($this->status->isArchived()) {
             return;
+        }
+
+        if ($user->isAdmin()) {
+            $this->archiveBy = RoleUser::ROLE_ADMIN;
+        } elseif ($user->isModerator()) {
+            $this->archiveBy = RoleUser::ROLE_MODERATOR;
+        } else {
+            $this->archiveBy = RoleUser::ROLE_AUTHOR;
         }
 
         $this->status = PostStatus::Archived;
         $this->updatedAt = new DateTimeImmutable();
     }
 
-    public  function publish(): void
+    public  function publish(User $user): void
     {
         if (!$this->status->isArchived()) {
+            return;
+        }
+
+        $can = match ($this->archiveBy()) {
+            RoleUser::ROLE_ADMIN => $user->isAdmin(),
+            RoleUser::ROLE_MODERATOR => $user->isModerator() || $user->isAdmin(),
+            RoleUser::ROLE_AUTHOR => $user->isAuthor(),
+            default => false,
+        };
+
+        if (!$can) {
             return;
         }
 
         $this->status = PostStatus::Published;
         $this->updatedAt = new DateTimeImmutable();
     }
+
+    public function authorize(User $user): void
+    {
+        if (!$this->status->isDraft()) {
+            throw AuthorizationException::mustBeDraft();
+        }
+
+        if (!$user->isAdmin() || $user->isModerator()) {
+            throw AuthorizationException::mustBeAdminOrModerator($user->id());
+        }
+
+        $this->status = PostStatus::Published;
+        $this->updatedAt = new DateTimeImmutable();
+    }
+
 
     public function setComment(Comment $comment): void
     {

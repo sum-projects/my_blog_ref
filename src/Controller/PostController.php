@@ -121,9 +121,9 @@ final class PostController extends AbstractController
     )]
     #[OA\Response( response: Response::HTTP_NOT_FOUND, description: 'Post nie znaleziony')]
     #[IsGranted(PostVoter::ARCHIVE, 'post')]
-    public function archive(Post $post): JsonResponse
+    public function archive(Post $post, #[CurrentUser] User $user): JsonResponse
     {
-        if ($this->postService->archivePost($post->id())) {
+        if ($this->postService->archivePost($post->id(), $user)) {
             return $this->json(null, Response::HTTP_NO_CONTENT);
         }
         return $this->json(null, Response::HTTP_NOT_FOUND);
@@ -136,9 +136,24 @@ final class PostController extends AbstractController
     )]
     #[OA\Response( response: Response::HTTP_NOT_FOUND, description: 'Post nie znaleziony')]
     #[IsGranted(PostVoter::PUBLISH, 'post')]
-    public function publish(Post $post): JsonResponse
+    public function publish(Post $post, #[CurrentUser] User $user): JsonResponse
     {
-        if ($this->postService->publishPost($post->id())) {
+        if ($this->postService->publishPost($post->id(), $user)) {
+            return $this->json(null, Response::HTTP_NO_CONTENT);
+        }
+        return $this->json(null, Response::HTTP_NOT_FOUND);
+    }
+
+    #[Route('/{id}/authorize', name: 'api_post_authorize', methods: ['PUT'])]
+    #[OA\Response(
+        response: Response::HTTP_NO_CONTENT,
+        description: 'Post zautoryzowany',
+    )]
+    #[OA\Response( response: Response::HTTP_NOT_FOUND, description: 'Post nie znaleziony')]
+    #[IsGranted('ROLE_MODERATOR')]
+    public function authorize(Post $post, #[CurrentUser] User $user): JsonResponse
+    {
+        if ($this->postService->authorizePost($post->id(), $user)) {
             return $this->json(null, Response::HTTP_NO_CONTENT);
         }
         return $this->json(null, Response::HTTP_NOT_FOUND);

@@ -10,6 +10,7 @@ use App\Controller\Response\FullPost;
 use App\Entity\Post;
 use App\Entity\User;
 use App\Enum\PostStatus;
+use App\Exception\AuthorizationException;
 use App\Query\FullPostQuery;
 use App\Repository\CommentRepository;
 use App\Repository\PostRepository;
@@ -51,26 +52,44 @@ class PostService
         return $this->postMapper->mapFullPost($post, $postStar, $comments);
     }
 
-    public function archivePost(Uuid $id): bool
+    public function archivePost(Uuid $id, User $user): bool
     {
         $post = $this->postRepository->getOneById($id);
         if ($post === null) {
             return false;
         }
 
-        $post->archive();
+        $post->archive($user);
         $this->postRepository->save($post);
         return true;
     }
 
-    public function publishPost(Uuid $id): bool
+    public function publishPost(Uuid $id, User $user): bool
     {
         $post = $this->postRepository->getOneById($id, PostStatus::Archived);
         if ($post === null) {
             return false;
         }
 
-        $post->publish();
+        $post->publish($user);
+        $this->postRepository->save($post);
+        return true;
+    }
+
+    public function authorizePost(Uuid $id, User $user): bool
+    {
+        $post = $this->postRepository->getOneById($id, PostStatus::Draft);
+        if ($post === null) {
+            return false;
+        }
+
+        try {
+            $post->authorize($user);
+        } catch (AuthorizationException) {
+            return false;
+        }
+
+
         $this->postRepository->save($post);
         return true;
     }

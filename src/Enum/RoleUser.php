@@ -9,4 +9,6 @@ enum RoleUser: string
     case ROLE_ADMIN = 'ROLE_ADMIN';
 
     case ROLE_AUTHOR = 'ROLE_AUTHOR';
+
+    case ROLE_MODERATOR = 'ROLE_MODERATOR';
 }

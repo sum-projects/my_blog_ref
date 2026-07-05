@@ -34,8 +34,9 @@ security:
         - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
 
     role_hierarchy:
-        ROLE_ADMIN: [ROLE_USER, ROLE_AUTHOR]
+        ROLE_ADMIN: [ROLE_USER, ROLE_AUTHOR, ROLE_MODERATOR]
         ROLE_AUTHOR: [ROLE_USER]
+        ROLE_MODERATOR: [ROLE_USER]
 
 when@test:
     security:

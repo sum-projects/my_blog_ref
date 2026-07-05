@@ -16,6 +16,7 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Persistence\ObjectManager;
 use Faker\Factory as Faker;
+use Faker\Generator;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Uid\Uuid;
 
@@ -24,130 +25,237 @@ class AppFixtures extends Fixture
 
     public function __construct(
         private readonly UserPasswordHasherInterface $passwordHasher,
-    )
-    {
+    ) {
     }
 
     public function load(ObjectManager $manager): void
     {
         $faker = Faker::create();
 
-        $authors = [];
-        $users = [];
-        for ($i = 0; $i < 20; $i++) {
-            if ($i === 2) {
-                $user = User::newAdmin('admin@blog.com', $faker->UserName());
-            } elseif ($i % 5 === 0) {
-                $user = User::newAuthor($faker->email(), $faker->UserName());
-                $authors[] = $user;
-            } else {
-                $user = User::newUser($faker->email(), $faker->UserName());
-            }
-            $users[] = $user;
+        $users = $this->createUsers($manager, $faker);
 
-            $user->setPassword($this->passwordHasher->hashPassword($user, 'qwe'));
+        $authors = array_filter(
+            $users,
+            fn(User $user) => $user->isAuthor()
+        );
+
+        $posts = $this->createPosts($manager, $faker, $authors);
+
+        $comments = $this->createComments($manager, $faker, $posts, $authors);
+
+        $this->createPostStars($manager, $posts, $users);
+
+        $this->createCommentVotes($manager, $comments, $users);
+
+        $manager->flush();
+    }
+
+
+    private function createUsers(
+        ObjectManager $manager,
+        Generator $faker
+    ): array {
+        $users = [];
+
+        for ($i = 0; $i < 20; $i++) {
+
+            $user = match (true) {
+                $i === 2 => User::newAdmin(
+                    'admin@blog.com',
+                    $faker->userName()
+                ),
+
+                $i % 5 === 0 => User::newAuthor(
+                    $faker->email(),
+                    $faker->userName()
+                ),
+
+                default => User::newUser(
+                    $faker->email(),
+                    $faker->userName()
+                ),
+            };
+
+            $user->setPassword(
+                $this->passwordHasher->hashPassword($user, 'qwe')
+            );
+
             $manager->persist($user);
 
+            $users[] = $user;
         }
 
+        return $users;
+    }
+
+    private function createPosts(ObjectManager $manager, Generator $faker, array $authors): array
+    {
         $posts = [];
+
         for ($i = 0; $i < 50; $i++) {
-            $date = $faker->dateTimeBetween('-1 years');
+            $status = $this->randomPostStatus();
+
+            $date = DateTimeImmutable::createFromMutable(
+                $faker->dateTimeBetween('-1 year')
+            );
 
             $post = new Post(
                 Uuid::v4(),
                 $faker->text(100),
                 $faker->text(5000),
-                $i % 15 === 0 ? PostStatus::Archived : PostStatus::Published,
-                $authors[array_rand($authors)],
+                $status,
+                $status->isArchived() ? $this->randomArchivedByRole() : null,
+                $this->randomItem($authors),
                 new ArrayCollection(),
                 new ArrayCollection(),
-                DateTimeImmutable::createFromMutable($date),
-                DateTimeImmutable::createFromMutable($date),
+                $date,
+                $date
             );
+
             $posts[]= $post;
 
             $manager->persist($post);
-
         }
 
-        $comments = [];
-        /**
-         * @var Post $post
-         */
+        return $posts;
+    }
+
+    private function createPostStars(
+        ObjectManager $manager,
+        array $posts,
+        array $users
+    ): void {
+
         foreach ($posts as $post) {
+
+            foreach ($this->randomUsers($users) as $user) {
+
+                $manager->persist(new PostStar(
+                    Uuid::v4(),
+                    $this->randomRating(),
+                    $post,
+                    $user,
+                    new DateTimeImmutable(),
+                    new DateTimeImmutable()
+                ));
+            }
+        }
+    }
+
+    private function createComments(ObjectManager $manager, Generator $faker, array $posts, array $authors): array
+    {
+        $comments = [];
+
+        foreach ($posts as $post) {
+
             if ($post->status()->isArchived()) {
                 continue;
             }
-            for ($i = 0; $i < random_int(0, 60); $i++) {
+
+            foreach (range(1, random_int(0, 60)) as $_) {
+
                 $comment = new Comment(
                     Uuid::v4(),
                     $faker->text(1000),
                     new ArrayCollection(),
-                    $i % 15 === 0 ? CommentStatus::Archived : CommentStatus::Published,
-                    $authors[array_rand($authors)],
+                    $this->randomCommentStatus(),
+                    $this->randomItem($authors),
                     $post,
                     new DateTimeImmutable(),
-                    new DateTimeImmutable(),
+                    new DateTimeImmutable()
                 );
+
                 $comments[] = $comment;
+
                 $post->setComment($comment);
+
                 $manager->persist($comment);
             }
-
-            $usersForRating = $users;
-            shuffle($usersForRating);
-
-            $ratingsCount = random_int(0, count($usersForRating));
-
-            for ($i = 0; $i < $ratingsCount; $i++) {
-                $star = new PostStar(
-                    Uuid::v4(),
-                    $faker->randomElement(range(1.0, 5.0, 0.5)),
-                    $post,
-                    $usersForRating[$i],
-                    new DateTimeImmutable(),
-                    new DateTimeImmutable(),
-                );
-
-                $manager->persist($star);
-            }
-
         }
 
-        /**
-         * @var Comment $comment
-         */
+        return $comments;
+    }
+
+    private function createCommentVotes(
+        ObjectManager $manager,
+        array $comments,
+        array $users
+    ): void {
+
         foreach ($comments as $comment) {
-            $usersForVoting = $users;
-            shuffle($usersForVoting);
 
-            $votingCount = random_int(0, count($usersForVoting));
+            foreach ($this->randomUsers($users) as $user) {
 
-            for ($i = 0; $i < $votingCount; $i++) {
-                $j = random_int(0, 100);
-
-                if ($j <= 50) {
-                    $vote = CommentVoteEnum::NONE;
-                } elseif ($j <= 85) {
-                    $vote = CommentVoteEnum::LIKE;
-                } else {
-                    $vote = CommentVoteEnum::UNLIKE;
-                }
-
-                $commentVote = new CommentVote(
+                $manager->persist(new CommentVote(
                     Uuid::v4(),
-                    $vote,
-                    $usersForVoting[$i],
+                    $this->randomVote(),
+                    $user,
                     $comment,
                     new DateTimeImmutable(),
-                    new DateTimeImmutable(),
-                );
-
-                $manager->persist($commentVote);
+                    new DateTimeImmutable()
+                ));
             }
         }
+    }
 
-        $manager->flush();
+    private function randomPostStatus(): PostStatus
+    {
+        $roll = random_int(1, 100);
+
+        return match (true) {
+            $roll <= 10 => PostStatus::Archived,
+            $roll <= 35 => PostStatus::Draft,
+            default => PostStatus::Published,
+        };
+    }
+
+    private function randomItem(array $items): mixed
+    {
+        return $items[array_rand($items)];
+    }
+
+    private function randomArchivedByRole(): RoleUser
+    {
+        $roll = random_int(1, 100);
+
+        return match (true) {
+            $roll <= 10 => RoleUser::ROLE_ADMIN,
+            $roll <= 35 => RoleUser::ROLE_MODERATOR,
+            default => RoleUser::ROLE_AUTHOR,
+        };
+    }
+
+    private function randomRating(): float
+    {
+        return random_int(2, 10) / 2;
+    }
+
+    private function randomCommentStatus(): CommentStatus
+    {
+        return random_int(1, 15) === 1
+            ? CommentStatus::Archived
+            : CommentStatus::Published;
+    }
+
+    private function randomUsers(array $users): array
+    {
+        shuffle($users);
+
+        return array_slice(
+            $users,
+            0,
+            random_int(0, count($users))
+        );
+    }
+
+    private function randomVote(): CommentVoteEnum
+    {
+        $roll = random_int(1, 100);
+
+        return match (true) {
+            $roll <= 50 => CommentVoteEnum::NONE,
+            $roll <= 85 => CommentVoteEnum::LIKE,
+            default => CommentVoteEnum::UNLIKE,
+        };
     }
 }

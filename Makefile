@@ -19,3 +19,5 @@ bash:
 	docker compose exec php bash
 logs:
 	docker compose logs -f
+cc:
+	docker compose exec php composer clear:cache

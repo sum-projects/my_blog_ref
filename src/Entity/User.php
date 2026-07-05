@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Enum\PostStatus;
+use App\Enum\RoleUser;
 use App\Repository\UserRepository;
 use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -127,6 +128,23 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         );
     }
 
+    public static function newModerator(string $email, string $username): self
+    {
+        return new self(
+            Uuid::v4(),
+            $email,
+            ['ROLE_MODERATOR'],
+            '',
+            $username,
+            new ArrayCollection(),
+            new ArrayCollection(),
+            new ArrayCollection(),
+            new ArrayCollection(),
+            new DateTimeImmutable(),
+            new DateTimeImmutable(),
+        );
+    }
+
     public function id(): Uuid
     {
         return $this->id;
@@ -187,6 +205,21 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function getUserIdentifier(): string
     {
         return $this->email;
+    }
+
+    public function isAdmin(): bool
+    {
+        return in_array('ROLE_ADMIN', $this->roles);
+    }
+
+    public function isModerator(): bool
+    {
+        return in_array('ROLE_MODERATOR', $this->roles);
+    }
+
+    public function isAuthor(): bool
+    {
+        return in_array('ROLE_AUTHOR', $this->roles);
     }
 
     public function getRoles(): array

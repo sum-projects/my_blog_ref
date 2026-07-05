@@ -13,9 +13,9 @@ use Symfony\Component\Security\Core\User\UserInterface;
 
 final class PostVoter extends Voter
 {
-    public const EDIT = 'POST_EDIT';
-    public const ARCHIVE = 'POST_ARCHIVE';
-    public const PUBLISH = 'POST_PUBLISH';
+    public const string EDIT = 'POST_EDIT';
+    public const string ARCHIVE = 'POST_ARCHIVE';
+    public const string PUBLISH = 'POST_PUBLISH';
 
     public function __construct(
         private readonly Security $security,
@@ -55,8 +55,13 @@ final class PostVoter extends Voter
             return true;
         }
 
-        return $post->author()->id()->equals($user->id());
+        if ($post->author()->id()->equals($user->id())) {
+            return true;
+        }
+
+        return false;
     }
+
 
     private function canArchive(Post $post, User $user): bool
     {
@@ -64,12 +69,24 @@ final class PostVoter extends Voter
             return true;
         }
 
-        return $post->author()->id()->equals($user->id());
+        if ($this->security->isGranted('ROLE_MODERATOR')) {
+            return true;
+        }
+
+        if ($post->author()->id()->equals($user->id())) {
+            return true;
+        }
+
+        return false;
     }
 
     private function canPublish(Post $post, User $user): bool
     {
         if ($this->security->isGranted('ROLE_ADMIN')) {
+            return true;
+        }
+
+        if ($this->security->isGranted('ROLE_MODERATOR')) {
             return true;
         }
 
