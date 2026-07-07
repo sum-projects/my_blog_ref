@@ -11,6 +11,7 @@ final readonly class SimplePost
         public string $title,
         public string $content,
         public string $authorEmail,
+        public Category $category,
         public int $commentCount,
         public PostStar $postStar,
         public DateTimeImmutable $createdAt,

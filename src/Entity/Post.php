@@ -37,11 +37,14 @@ class Post
 
         #[ORM\Column(type: Types::ENUM, nullable: true)]
         #[ORM\JoinColumn(nullable: true)]
-        private ?RoleUser $archiveBy,
+        private ?RoleUser  $archiveBy,
 
         #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'posts')]
         #[ORM\JoinColumn(nullable: false)]
         private User $author,
+
+        #[ORM\ManyToOne(targetEntity: Category::class)]
+        private Category $category,
 
         /**
          * @var Collection<int, Comment>
@@ -63,7 +66,7 @@ class Post
     ) {
     }
 
-    public static function new(string $title, string $content, User $author): self
+    public static function new(string $title, string $content, User $author, Category $category): self
     {
         return new self(
             Uuid::v4(),
@@ -72,6 +75,7 @@ class Post
             PostStatus::Draft,
             null,
             $author,
+            $category,
             new ArrayCollection(),
             new ArrayCollection(),
             new DateTimeImmutable(),
@@ -109,6 +113,11 @@ class Post
         return $this->author;
     }
 
+    public function category(): Category
+    {
+        return $this->category;
+    }
+
     /**
      * @return Collection<int, Comment>
      */
@@ -135,7 +144,7 @@ class Post
         return $this->updatedAt;
     }
 
-    public function change(ChangePost $changePost): void
+    public function change(ChangePost $changePost, ?Category $category): void
     {
         $edited = false;
 
@@ -152,6 +161,14 @@ class Post
             $changePost->content !== $this->content
         ) {
             $this->content = $changePost->content;
+            $edited = true;
+        }
+
+        if (
+            $category !== null &&
+            $this->category->id()->equals($category->id())
+        ) {
+            $this->category = $category;
             $edited = true;
         }
 

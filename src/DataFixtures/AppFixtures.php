@@ -2,6 +2,7 @@
 
 namespace App\DataFixtures;
 
+use App\Entity\Category;
 use App\Entity\Comment;
 use App\Entity\CommentVote;
 use App\Entity\Post;
@@ -50,6 +51,24 @@ class AppFixtures extends Fixture
         $manager->flush();
     }
 
+    private function createCategory(ObjectManager $manager, Generator $faker): array
+    {
+        $categories = [];
+
+        for ($i = 0; $i < 15; $i++) {
+            $category = new Category(
+                Uuid::v4(),
+                $faker->text(100),
+                true,
+                new DateTimeImmutable()
+            );
+
+            $categories[] = $category;
+            $manager->persist($category);
+        }
+
+        return $categories;
+    }
 
     private function createUsers(
         ObjectManager $manager,
@@ -91,6 +110,7 @@ class AppFixtures extends Fixture
     private function createPosts(ObjectManager $manager, Generator $faker, array $authors): array
     {
         $posts = [];
+        $categories = $this->createCategory($manager, $faker);
 
         for ($i = 0; $i < 50; $i++) {
             $status = $this->randomPostStatus();
@@ -106,6 +126,7 @@ class AppFixtures extends Fixture
                 $status,
                 $status->isArchived() ? $this->randomArchivedByRole() : null,
                 $this->randomItem($authors),
+                $this->randomItem($categories),
                 new ArrayCollection(),
                 new ArrayCollection(),
                 $date,

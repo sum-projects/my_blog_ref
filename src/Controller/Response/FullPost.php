@@ -14,6 +14,7 @@ final readonly class FullPost
         public string $title,
         public string $content,
         public string $authorEmail,
+        public Category $category,
         /**
          * @var array<Comment>
          */

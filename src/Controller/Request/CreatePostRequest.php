@@ -2,6 +2,8 @@
 
 namespace App\Controller\Request;
 
+use App\Entity\Category;
+use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class CreatePostRequest
@@ -13,6 +15,8 @@ final readonly class CreatePostRequest
         #[Assert\Type('string')]
         #[Assert\NotBlank]
         public string $content,
+        #[Assert\NotBlank]
+        public Uuid $categoryId,
     ) {
     }
 }

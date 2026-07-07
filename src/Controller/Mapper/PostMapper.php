@@ -2,6 +2,7 @@
 
 namespace App\Controller\Mapper;
 
+use App\Controller\Response\Category;
 use App\Controller\Response\Comment as CommentResponse;
 use App\Controller\Response\FullPost;
 use App\Controller\Response\PostStar;
@@ -27,11 +28,13 @@ class PostMapper
 
     public function mapSimplePost(Post $post, PostStarDTO $postStar): SimplePost
     {
+        $category = $post->category();
         return new SimplePost(
             $post->id()->toString(),
             $post->title(),
             substr($post->content(), 0, 100),
             $post->author()->email(),
+            new Category($category->id()->toString(), $category->name()),
             $post->comments()->count(),
             new PostStar($postStar->total, $postStar->mean),
             $post->createdAt(),
@@ -41,11 +44,13 @@ class PostMapper
 
     public function mapFullPost(Post $post, PostStarDTO $postStar, array $comments): FullPost
     {
+        $category = $post->category();
         return new FullPost(
             $post->id()->toString(),
             $post->title(),
             $post->content(),
             $post->author()->email(),
+            new Category($category->id()->toString(), $category->name()),
             array_map(fn (Comment $comment): CommentResponse => $this->mapComment($comment), $comments),
             new PostStar($postStar->total, $postStar->mean),
             $post->createdAt(),

@@ -7,6 +7,7 @@ use App\Controller\Request\CreateCommentRequest;
 use App\Controller\Request\CreatePostRequest;
 use App\Controller\Response\Comment;
 use App\Controller\Response\FullPost;
+use App\DTO\Comment as CommentDTO;
 use App\Entity\Comment as CommentEntity;
 use App\Entity\Post;
 use App\Entity\User;
@@ -30,7 +31,15 @@ class CommentService
         $comment = CommentEntity::new($request->content, $user, $post);
         $this->commentRepository->save($comment);
 
-        return $this->postMapper->mapComment($comment);
+        return $this->postMapper->mapComment(new CommentDTO(
+            $comment->id()->toString(),
+            $comment->content(),
+            0,
+            0,
+            $comment->author()->email(),
+            $comment->createdAt(),
+            $comment->updatedAt(),
+        ));
     }
 
     public function archiveComment(Uuid $id): bool

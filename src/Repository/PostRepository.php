@@ -67,6 +67,16 @@ class PostRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
+    public function getByCategory(Uuid $categoryId): array
+    {
+        return $this->createQueryBuilder('p')
+            ->select('p')
+            ->where('p.category = :categoryId')
+            ->setParameter('categoryId', $categoryId, UuidType::NAME)
+            ->getQuery()
+            ->getResult();
+    }
+
 //    /**
 //     * @return Post[] Returns an array of Post objects
 //     */

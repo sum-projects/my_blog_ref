@@ -12,6 +12,7 @@ use App\Entity\User;
 use App\Enum\PostStatus;
 use App\Exception\AuthorizationException;
 use App\Query\FullPostQuery;
+use App\Repository\CategoryRepository;
 use App\Repository\CommentRepository;
 use App\Repository\PostRepository;
 use App\Repository\PostStarRepository;
@@ -26,12 +27,15 @@ class PostService
         private PostMapper $postMapper,
         private readonly CommentRepository $commentRepository,
         private readonly PostStarRepository $postStarRepository,
+        private readonly CategoryRepository $categoryRepository,
     ) {
     }
 
     public function newPost(CreatePostRequest $request, User $user, PaginationQuery $query): FullPost
     {
-        $post = Post::new($request->title, $request->content, $user);
+        $category = $this->categoryRepository->getOnyBy($request->categoryId);
+
+        $post = Post::new($request->title, $request->content, $user, $category);
         $this->postRepository->save($post);
         $comments = $this->commentRepository->getListBy($post->id(), $query->offset(), $query->limit);
 
@@ -42,8 +46,10 @@ class PostService
 
     public function updatePost(UpdatePostRequest $request, Uuid $id, PaginationQuery $query): FullPost
     {
+        $category = $this->categoryRepository->getOnyBy($request->categoryId);
+
         $post = $this->postRepository->getOneById($id);
-        $post->change($request->toDTO());
+        $post->change($request->toDTO(), $category);
         $this->postRepository->save($post);
         $comments = $this->commentRepository->getListBy($id, $query->offset(), $query->limit);
 
