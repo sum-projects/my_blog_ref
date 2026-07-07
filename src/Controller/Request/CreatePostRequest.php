@@ -17,6 +17,8 @@ final readonly class CreatePostRequest
         public string $content,
         #[Assert\NotBlank]
         public Uuid $categoryId,
+        #[Assert\Type('array')]
+        public array $tagsId,
     ) {
     }
 }

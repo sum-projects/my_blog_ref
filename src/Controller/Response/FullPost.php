@@ -2,6 +2,7 @@
 
 namespace App\Controller\Response;
 
+
 use App\Entity\User;
 use App\Enum\PostStatus;
 use DateTimeImmutable;
@@ -15,6 +16,10 @@ final readonly class FullPost
         public string $content,
         public string $authorEmail,
         public Category $category,
+        /**
+         * @var array<Tag>
+         */
+        public array $tags,
         /**
          * @var array<Comment>
          */

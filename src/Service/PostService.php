@@ -8,14 +8,19 @@ use App\Controller\Request\PaginationQuery;
 use App\Controller\Request\UpdatePostRequest;
 use App\Controller\Response\FullPost;
 use App\Entity\Post;
+use App\Entity\Tag;
 use App\Entity\User;
 use App\Enum\PostStatus;
 use App\Exception\AuthorizationException;
+use App\Exception\CategoryException;
+use App\Exception\TagException;
 use App\Query\FullPostQuery;
 use App\Repository\CategoryRepository;
 use App\Repository\CommentRepository;
 use App\Repository\PostRepository;
 use App\Repository\PostStarRepository;
+use App\Repository\TagRepository;
+use LogicException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Uid\Uuid;
@@ -28,16 +33,30 @@ class PostService
         private readonly CommentRepository $commentRepository,
         private readonly PostStarRepository $postStarRepository,
         private readonly CategoryRepository $categoryRepository,
+        private readonly TagRepository $tagRepository,
     ) {
     }
 
     public function newPost(CreatePostRequest $request, User $user, PaginationQuery $query): FullPost
     {
         $category = $this->categoryRepository->getOnyBy($request->categoryId);
+        if ($category === null) {
+            throw CategoryException::categoryMustExist($request->categoryId);
+        }
 
         $post = Post::new($request->title, $request->content, $user, $category);
         $this->postRepository->save($post);
         $comments = $this->commentRepository->getListBy($post->id(), $query->offset(), $query->limit);
+
+        foreach ($request->tagsId as $tagId) {
+            $tag = $this->tagRepository->getOnyBy($tagId);
+
+            if ($tag === null) {
+                throw TagException::tagMustExist($tagId);
+            }
+
+            $post->addTag($tag);
+        }
 
         $postStar = $this->postStarRepository->countForPost($post->id());
 
@@ -47,11 +66,24 @@ class PostService
     public function updatePost(UpdatePostRequest $request, Uuid $id, PaginationQuery $query): FullPost
     {
         $category = $this->categoryRepository->getOnyBy($request->categoryId);
+        if ($category === null) {
+            throw CategoryException::categoryMustExist($request->categoryId);
+        }
 
         $post = $this->postRepository->getOneById($id);
         $post->change($request->toDTO(), $category);
         $this->postRepository->save($post);
         $comments = $this->commentRepository->getListBy($id, $query->offset(), $query->limit);
+
+        foreach ($request->tagsId as $tagId) {
+            $tag = $this->tagRepository->getOnyBy($tagId);
+
+            if ($tag === null) {
+                throw TagException::tagMustExist($tagId);
+            }
+
+            $post->addTag($tag);
+        }
 
         $postStar = $this->postStarRepository->countForPost($post->id());
 

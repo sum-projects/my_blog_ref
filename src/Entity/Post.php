@@ -47,6 +47,12 @@ class Post
         private Category $category,
 
         /**
+         * @var Collection<int, Tag>
+         */
+        #[ORM\ManyToMany(targetEntity: Tag::class)]
+        private Collection $tags,
+
+        /**
          * @var Collection<int, Comment>
          */
         #[ORM\OneToMany(targetEntity: Comment::class, mappedBy: 'post', orphanRemoval: true)]
@@ -76,6 +82,7 @@ class Post
             null,
             $author,
             $category,
+            new ArrayCollection(),
             new ArrayCollection(),
             new ArrayCollection(),
             new DateTimeImmutable(),
@@ -116,6 +123,14 @@ class Post
     public function category(): Category
     {
         return $this->category;
+    }
+
+    /**
+     * @return Collection<int, Tag>
+     */
+    public function tags(): Collection
+    {
+        return $this->tags;
     }
 
     /**
@@ -230,9 +245,21 @@ class Post
         $this->updatedAt = new DateTimeImmutable();
     }
 
-
     public function setComment(Comment $comment): void
     {
         $this->comments->add($comment);
+    }
+
+    public function addTag(Tag $tag): void
+    {
+        if ($this->tags->count() === 10) {
+            return;
+        }
+
+        if ($this->tags->contains($tag)) {
+            return;
+        }
+
+        $this->tags->add($tag);
     }
 }

@@ -7,6 +7,7 @@ use App\Entity\Comment;
 use App\Entity\CommentVote;
 use App\Entity\Post;
 use App\Entity\PostStar;
+use App\Entity\Tag;
 use App\Entity\User;
 use App\Enum\CommentStatus;
 use App\Enum\CommentVote as CommentVoteEnum;
@@ -58,7 +59,7 @@ class AppFixtures extends Fixture
         for ($i = 0; $i < 15; $i++) {
             $category = new Category(
                 Uuid::v4(),
-                $faker->text(100),
+                $faker->text(20),
                 true,
                 new DateTimeImmutable()
             );
@@ -68,6 +69,24 @@ class AppFixtures extends Fixture
         }
 
         return $categories;
+    }
+
+    private function createTag(ObjectManager $manager, Generator $faker): array
+    {
+        $tags = [];
+
+        for ($i = 0; $i < 50; $i++) {
+            $tag = new Tag(
+                Uuid::v4(),
+                $faker->text(15),
+                new DateTimeImmutable()
+            );
+
+            $tags[] = $tag;
+            $manager->persist($tag);
+        }
+
+        return $tags;
     }
 
     private function createUsers(
@@ -111,6 +130,7 @@ class AppFixtures extends Fixture
     {
         $posts = [];
         $categories = $this->createCategory($manager, $faker);
+        $tags = $this->createTag($manager, $faker);
 
         for ($i = 0; $i < 50; $i++) {
             $status = $this->randomPostStatus();
@@ -127,6 +147,7 @@ class AppFixtures extends Fixture
                 $status->isArchived() ? $this->randomArchivedByRole() : null,
                 $this->randomItem($authors),
                 $this->randomItem($categories),
+                new ArrayCollection($this->randomItems($tags, 4)),
                 new ArrayCollection(),
                 new ArrayCollection(),
                 $date,
@@ -233,6 +254,23 @@ class AppFixtures extends Fixture
     private function randomItem(array $items): mixed
     {
         return $items[array_rand($items)];
+    }
+
+    public function randomItems(array $items, int $max): array
+    {
+        $itemsMix = [];
+
+        $roll = random_int(1, min($max, count($items)));
+
+        for ($i = 0; $i < $roll; $i++) {
+            $key = array_rand($items);
+
+            $itemsMix[] = $items[$key];
+
+            unset($items[$key]);
+        }
+
+        return $itemsMix;
     }
 
     private function randomArchivedByRole(): RoleUser

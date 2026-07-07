@@ -15,6 +15,8 @@ final readonly class UpdatePostRequest
         public string $content,
         #[Assert\Type('Uuid')]
         public Uuid $categoryId,
+        #[Assert\Type('array')]
+        public array $tagsId,
     ) {
     }
 

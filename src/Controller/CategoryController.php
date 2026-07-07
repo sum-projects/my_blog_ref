@@ -45,9 +45,9 @@ final class CategoryController extends AbstractController
             ]
         )
     )]
-    public function list(#[MapQueryString] PaginationQuery $paginationQuery): JsonResponse
+    public function list(): JsonResponse
     {
-        $categories = $this->categoryRepository->getList($paginationQuery->offset(), $paginationQuery->limit);
+        $categories = $this->categoryRepository->getList();
         return $this->json([
             'items' => $categories,
         ]);

@@ -35,14 +35,12 @@ class CategoryRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
-    public function getList(int $offset, int $limit): array
+    public function getList(): array
     {
         return $this->createQueryBuilder('c')
             ->select('c')
             ->where('c.isActive = :active')
             ->setParameter('active', true)
-            ->setFirstResult($offset)
-            ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
     }

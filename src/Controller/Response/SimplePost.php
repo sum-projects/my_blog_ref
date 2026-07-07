@@ -12,6 +12,10 @@ final readonly class SimplePost
         public string $content,
         public string $authorEmail,
         public Category $category,
+        /**
+         * @var array<Tag>
+         */
+        public array $tags,
         public int $commentCount,
         public PostStar $postStar,
         public DateTimeImmutable $createdAt,
