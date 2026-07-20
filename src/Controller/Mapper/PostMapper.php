@@ -10,10 +10,12 @@ use App\Controller\Response\SimplePost;
 use App\Controller\Response\Tag as TagResponse;
 use App\DTO\PostStar as PostStarDTO;
 use App\DTO\Comment;
-use App\Entity\Post;
+use App\DTO\SimplePost as SimplePostDTO;
+use App\DTO\FullPost as FullPostDTO;
+use App\DTO\Tag as TagDTO;
 use App\Entity\Tag;
 
-class PostMapper
+final readonly class PostMapper
 {
     public function mapComment(Comment $comment): CommentResponse
     {
@@ -28,44 +30,46 @@ class PostMapper
         );
     }
 
-    public function mapSimplePost(Post $post, PostStarDTO $postStar): SimplePost
+    public function mapSimplePost(SimplePostDTO $post, PostStarDTO $postStar): SimplePost
     {
-        $category = $post->category();
+        $category = $post->category;
         $tags = array_map(
-            fn (Tag $tag): TagResponse => new TagResponse($tag->id()->toString(), $tag->name()),
-            $post->tags()->toArray()
+            fn (TagDTO $tag): TagResponse => new TagResponse($tag->id, $tag->name),
+            $post->tags
         );
 
         return new SimplePost(
-            $post->id()->toString(),
-            $post->title(),
-            substr($post->content(), 0, 100),
-            $post->author()->email(),
-            new Category($category->id()->toString(), $category->name()),
+            $post->id,
+            $post->title,
+            substr($post->content, 0, 100),
+            $post->authorEmail,
+            new Category($category->id, $category->name),
             $tags,
-            $post->comments()->count(),
+            $post->commentCount,
             new PostStar($postStar->total, $postStar->mean),
-            $post->createdAt(),
-            $post->updatedAt(),
+            $post->createdAt,
+            $post->updatedAt,
         );
     }
 
-    public function mapFullPost(Post $post, PostStarDTO $postStar, array $comments): FullPost
+    public function mapFullPost(FullPostDTO $post): FullPost
     {
-        $category = $post->category();
-        $tags = array_map(fn (Tag $tag): TagResponse => $tag->tag(), $post->tags()->toArray());
+        $category = $post->category;
+        $tags = array_map(fn (TagDTO $tag): TagResponse => new TagResponse($tag->id, $tag->name), $post->tags);
 
         return new FullPost(
-            $post->id()->toString(),
-            $post->title(),
-            $post->content(),
-            $post->author()->email(),
-            new Category($category->id()->toString(), $category->name()),
+            $post->id,
+            $post->title,
+            $post->content,
+            $post->authorEmail,
+            $post->blogUrl,
+            $post->blogTitle,
+            new Category($category->id, $category->name),
             $tags,
-            array_map(fn (Comment $comment): CommentResponse => $this->mapComment($comment), $comments),
-            new PostStar($postStar->total, $postStar->mean),
-            $post->createdAt(),
-            $post->updatedAt(),
+            array_map(fn (Comment $comment): CommentResponse => $this->mapComment($comment), $post->comments),
+            new PostStar($post->star->total, $post->star->mean),
+            $post->createdAt,
+            $post->updatedAt,
         );
     }
 }

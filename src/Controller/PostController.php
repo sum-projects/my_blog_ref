@@ -13,6 +13,7 @@ use App\Entity\User;
 use App\Enum\PostStatus;
 use App\Query\FullPostQuery;
 use App\Query\ListPostsQuery;
+use App\Repository\BlogRepository;
 use App\Repository\PostRepository;
 use App\Repository\UserRepository;
 use App\Security\Voter\PostVoter;
@@ -30,44 +31,18 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Uid\Uuid;
 
-#[Route('/api/posts')]
+#[Route('/api/')]
 #[OA\Tag('Posts')]
 final class PostController extends AbstractController
 {
     public function __construct(
-        private readonly PostRepository $postRepository,
         private readonly FullPostQuery $fullPostQuery,
-        private readonly ListPostsQuery $listPostsQuery,
         private readonly PostService $postService,
+        private readonly BlogRepository $blogRepository,
     ) {
     }
 
-    #[Route('', name: 'api_post_list' ,methods: ['GET'])]
-    #[OA\Response(
-        response: Response::HTTP_OK,
-        description: 'Lista postów',
-        content: new OA\JsonContent(
-            properties: [
-                new OA\Property(
-                    property: 'item',
-                    type: 'array',
-                    items: new OA\Items(ref: new Model(type: SimplePost::class)),
-                ),
-                new OA\Property(property: 'total', type: 'integer'),
-            ]
-        )
-    )]
-    public function list(#[MapQueryString] PaginationQuery $paginationQuery): JsonResponse
-    {
-        $posts = $this->listPostsQuery->get($paginationQuery);
-
-        return $this->json([
-            'items' => $posts,
-            'total' => $this->postRepository->countAll(),
-        ]);
-    }
-
-    #[Route('/{id}', name: 'api_post_show', methods: ['GET'])]
+    #[Route('blogs/{blogId}/posts/{id}', name: 'api_post_show', methods: ['GET'])]
     #[OA\Response(
         response: Response::HTTP_OK,
         description: 'Post',
@@ -86,7 +61,7 @@ final class PostController extends AbstractController
         return $this->json($post);
     }
 
-    #[Route('', name: 'api_post_create', methods: ['POST'])]
+    #[Route('blogs/{blogId}/posts', name: 'api_post_create', methods: ['POST'])]
     #[OA\RequestBody(required: true, content: new Model(type: CreatePostRequest::class))]
     #[OA\Response(
         response: Response::HTTP_CREATED,
@@ -94,13 +69,14 @@ final class PostController extends AbstractController
         content: new Model(type: FullPost::class)
     )]
     #[IsGranted('ROLE_AUTHOR')]
-    public function create(#[MapRequestPayload] CreatePostRequest $request, #[CurrentUser] User $user, #[MapQueryString] PaginationQuery $paginationQuery): JsonResponse
+    public function create(Uuid $blogId, #[MapRequestPayload] CreatePostRequest $request, #[CurrentUser] User $user, #[MapQueryString] PaginationQuery $paginationQuery): JsonResponse
     {
-        $post = $this->postService->newPost($request, $user, $paginationQuery);
+        $blog = $this->blogRepository->getOneById($blogId);
+        $post = $this->postService->newPost($request, $user, $blog, $paginationQuery);
         return $this->json($post, Response::HTTP_CREATED);
     }
 
-    #[Route('/{id}', name: 'api_post_update', methods: ['PUT'])]
+    #[Route('posts/{id}', name: 'api_post_update', methods: ['PUT'])]
     #[OA\RequestBody(required: true, content: new Model(type: UpdatePostRequest::class))]
     #[OA\Response(
         response: Response::HTTP_OK,
@@ -110,11 +86,11 @@ final class PostController extends AbstractController
     #[IsGranted(PostVoter::EDIT, 'post')]
     public function update(#[MapRequestPayload] UpdatePostRequest $request, Post $post, #[MapQueryString] PaginationQuery $paginationQuery): JsonResponse
     {
-        $updatePost = $this->postService->updatePost($request, $post->id(), $paginationQuery);
+        $updatePost = $this->postService->updatePost($request->toDTO(), $post->id(), $paginationQuery);
         return $this->json($updatePost, Response::HTTP_OK);
     }
 
-    #[Route('/{id}/archive', name: 'api_post_archaive', methods: ['PUT'])]
+    #[Route('{id}/archive', name: 'api_post_archaive', methods: ['PUT'])]
     #[OA\Response(
         response: Response::HTTP_NO_CONTENT,
         description: 'Post usunięto'
@@ -129,7 +105,7 @@ final class PostController extends AbstractController
         return $this->json(null, Response::HTTP_NOT_FOUND);
     }
 
-    #[Route('/{id}/publish', name: 'api_post_publish', methods: ['PUT'])]
+    #[Route('{id}/publish', name: 'api_post_publish', methods: ['PUT'])]
     #[OA\Response(
         response: Response::HTTP_NO_CONTENT,
         description: 'Post opublikowany',
@@ -144,7 +120,7 @@ final class PostController extends AbstractController
         return $this->json(null, Response::HTTP_NOT_FOUND);
     }
 
-    #[Route('/{id}/authorize', name: 'api_post_authorize', methods: ['PUT'])]
+    #[Route('{id}/authorize', name: 'api_post_authorize', methods: ['PUT'])]
     #[OA\Response(
         response: Response::HTTP_NO_CONTENT,
         description: 'Post zautoryzowany',

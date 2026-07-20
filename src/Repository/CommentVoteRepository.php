@@ -2,7 +2,7 @@
 
 namespace App\Repository;
 
-use App\DTO\CommentVotes;
+use App\Controller\Response\CommentVotes;
 use App\Entity\CommentVote;
 use App\Enum\CommentVote as CommentVoteEnum;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -37,9 +37,9 @@ class CommentVoteRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
-    public function countLike($commentId): CommentVotes
+    public function countLikes($commentId): int
     {
-        $like =  $this->createQueryBuilder('v')
+        return (int)  $this->createQueryBuilder('v')
             ->select('COUNT(v)')
             ->where('v.comment = :commentId')
             ->andWhere('v.vote = :like')
@@ -47,8 +47,11 @@ class CommentVoteRepository extends ServiceEntityRepository
             ->setParameter('like', CommentVoteEnum::LIKE)
             ->getQuery()
             ->getSingleScalarResult();
+    }
 
-        $unlike =  $this->createQueryBuilder('v')
+    public function countUnlikes($commentId): int
+    {
+        return (int)  $this->createQueryBuilder('v')
             ->select('COUNT(v)')
             ->where('v.comment = :commentId')
             ->andWhere('v.vote = :unlike')
@@ -56,8 +59,6 @@ class CommentVoteRepository extends ServiceEntityRepository
             ->setParameter('unlike', CommentVoteEnum::UNLIKE)
             ->getQuery()
             ->getSingleScalarResult();
-
-        return new CommentVotes($like, $unlike);
     }
 
     //    /**

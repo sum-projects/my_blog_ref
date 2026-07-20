@@ -15,6 +15,8 @@ final readonly class FullPost
         public string $title,
         public string $content,
         public string $authorEmail,
+        public string $blogUrl,
+        public string $blogTitle,
         public Category $category,
         /**
          * @var array<Tag>

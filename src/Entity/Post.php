@@ -12,6 +12,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\Mapping\Column;
+use LogicException;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Uid\Uuid;
@@ -43,6 +44,9 @@ class Post
         #[ORM\JoinColumn(nullable: false)]
         private User $author,
 
+        #[ORM\ManyToOne(targetEntity: Blog::class, inversedBy: 'posts')]
+        private Blog $blog,
+
         #[ORM\ManyToOne(targetEntity: Category::class)]
         private Category $category,
 
@@ -72,8 +76,12 @@ class Post
     ) {
     }
 
-    public static function new(string $title, string $content, User $author, Category $category): self
+    public static function new(string $title, string $content, User $author, Blog $blog, Category $category): self
     {
+        if (!$blog->isActive()) {
+            throw new LogicException('Comment cannot be added to not active blog.');
+        }
+
         return new self(
             Uuid::v4(),
             $title,
@@ -81,6 +89,7 @@ class Post
             PostStatus::Draft,
             null,
             $author,
+            $blog,
             $category,
             new ArrayCollection(),
             new ArrayCollection(),
@@ -118,6 +127,11 @@ class Post
     public function author(): User
     {
         return $this->author;
+    }
+
+    public function blog(): Blog
+    {
+        return $this->blog;
     }
 
     public function category(): Category
@@ -161,6 +175,10 @@ class Post
 
     public function change(ChangePost $changePost, ?Category $category): void
     {
+        if (!$this->blog->isActive()) {
+            throw new LogicException('Post cannot be updated.');
+        }
+
         $edited = false;
 
         if (
@@ -180,8 +198,8 @@ class Post
         }
 
         if (
-            $category !== null &&
-            $this->category->id()->equals($category->id())
+            $changePost->category !== null &&
+            $this->category->id()->equals($changePost->category)
         ) {
             $this->category = $category;
             $edited = true;

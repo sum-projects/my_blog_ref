@@ -112,6 +112,18 @@ class CommentRepository extends ServiceEntityRepository
         );
     }
 
+    public function countForBlog(Uuid $blogId): int
+    {
+        return (int) $this->createQueryBuilder('c')
+            ->select('COUNT(c.id)')
+            ->leftJoin('c.post', 'p')
+            ->where('p.blog = :blogId')
+            ->setParameter('blogId', $blogId, UuidType::NAME)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+    }
+
     //    /**
     //     * @return Comment[] Returns an array of Comment objects
     //     */

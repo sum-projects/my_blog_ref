@@ -14,6 +14,16 @@ class AuthorizationException extends Exception
 
     public static function mustBeAdminOrModerator(Uuid $id): self
     {
-        return new self(sprintf('Post is not admin or moderator id "%s".', $id->toString()));
+        return new self(sprintf('User with id "%s" is not admin or moderator.', $id->toString()));
+    }
+
+    public static function mustBeAdmin(Uuid $id): self
+    {
+        return new self(sprintf('User with id "%s" is not admin.', $id->toString()));
+    }
+
+    public static function mustBeOwner(Uuid $id): self
+    {
+        return new self(sprintf('User with id "%s" is not owner blog.', $id->toString()));
     }
 }

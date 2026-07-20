@@ -7,49 +7,62 @@ use App\Controller\Request\CreatePostRequest;
 use App\Controller\Request\PaginationQuery;
 use App\Controller\Request\UpdatePostRequest;
 use App\Controller\Response\FullPost;
+use App\DTO\Category;
+use App\DTO\ChangeBlog;
+use App\DTO\ChangePost;
+use App\DTO\Comment as CommentDTO;
+use App\DTO\FullPost as FullPostDTO;
+use App\DTO\Tag as TagDTO;
+use App\Entity\Blog;
+use App\Entity\Comment;
 use App\Entity\Post;
 use App\Entity\Tag;
 use App\Entity\User;
 use App\Enum\PostStatus;
 use App\Exception\AuthorizationException;
 use App\Exception\CategoryException;
+use App\Exception\PostException;
 use App\Exception\TagException;
 use App\Query\FullPostQuery;
 use App\Repository\CategoryRepository;
 use App\Repository\CommentRepository;
+use App\Repository\CommentVoteRepository;
 use App\Repository\PostRepository;
 use App\Repository\PostStarRepository;
 use App\Repository\TagRepository;
 use LogicException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Uid\Uuid;
 
-class PostService
+final readonly class PostService
 {
     public function __construct(
-        private readonly PostRepository $postRepository,
+        private PostRepository $postRepository,
         private PostMapper $postMapper,
-        private readonly CommentRepository $commentRepository,
-        private readonly PostStarRepository $postStarRepository,
-        private readonly CategoryRepository $categoryRepository,
-        private readonly TagRepository $tagRepository,
+        private CommentRepository $commentRepository,
+        private PostStarRepository $postStarRepository,
+        private CategoryRepository $categoryRepository,
+        private TagRepository $tagRepository,
+        private CommentVoteRepository $commentVoteRepository,
+        private UrlGeneratorInterface $urlGenerator,
     ) {
     }
 
-    public function newPost(CreatePostRequest $request, User $user, PaginationQuery $query): FullPost
+    public function newPost(CreatePostRequest $request, User $user, Blog $blog, PaginationQuery $query): FullPost
     {
         $category = $this->categoryRepository->getOnyBy($request->categoryId);
         if ($category === null) {
             throw CategoryException::categoryMustExist($request->categoryId);
         }
 
-        $post = Post::new($request->title, $request->content, $user, $category);
+        $post = Post::new($request->title, $request->content, $user, $blog, $category);
         $this->postRepository->save($post);
         $comments = $this->commentRepository->getListBy($post->id(), $query->offset(), $query->limit);
 
         foreach ($request->tagsId as $tagId) {
-            $tag = $this->tagRepository->getOnyBy($tagId);
+            $tag = $this->tagRepository->getOnyBy(Uuid::fromString($tagId));
 
             if ($tag === null) {
                 throw TagException::tagMustExist($tagId);
@@ -60,34 +73,88 @@ class PostService
 
         $postStar = $this->postStarRepository->countForPost($post->id());
 
-        return $this->postMapper->mapFullPost($post, $postStar, $comments);
+        $postDTO = new FullPostDTO(
+            $post->id()->toString(),
+            $post->title(),
+            $post->content(),
+            $post->author()->email(),
+            $this->urlGenerator->generate('api_blog_show', ['id' => $post->blog()->id()->toString()]),
+            $post->blog()->title(),
+            new Category(
+                $post->category()->id()->toString(),
+                $post->category()->name(),
+            ),
+            array_map(fn (Tag $tag) => new TagDTO(
+                $tag->id()->toString(),
+                $tag->name(),
+            ), $post->tags()->toArray()),
+            array_map(fn (Comment $comment) => new CommentDTO(
+                $comment->id()->toString(),
+                $comment->content(),
+                $this->commentVoteRepository->countLikes($comment->id()),
+                $this->commentVoteRepository->countUnlikes($comment->id()),
+                $comment->author()->email(),
+                $comment->createdAt(),
+                $comment->updatedAt(),
+            ), $comments),
+            $postStar,
+            $post->createdAt(),
+            $post->updatedAt(),
+        );
+
+        $this->postRepository->save($post);
+        return $this->postMapper->mapFullPost($postDTO);
     }
 
-    public function updatePost(UpdatePostRequest $request, Uuid $id, PaginationQuery $query): FullPost
+    public function updatePost(ChangePost $changePost, Uuid $id, PaginationQuery $query): FullPost
     {
-        $category = $this->categoryRepository->getOnyBy($request->categoryId);
+        $category = $this->categoryRepository->getOnyBy($changePost->category);
         if ($category === null) {
-            throw CategoryException::categoryMustExist($request->categoryId);
+            throw CategoryException::categoryMustExist($changePost->category);
         }
 
         $post = $this->postRepository->getOneById($id);
-        $post->change($request->toDTO(), $category);
+        if ($post === null) {
+            throw PostException::postNotFound($id);
+        }
+
+        $post->change($changePost, $category);
         $this->postRepository->save($post);
         $comments = $this->commentRepository->getListBy($id, $query->offset(), $query->limit);
 
-        foreach ($request->tagsId as $tagId) {
-            $tag = $this->tagRepository->getOnyBy($tagId);
-
-            if ($tag === null) {
-                throw TagException::tagMustExist($tagId);
-            }
-
-            $post->addTag($tag);
-        }
-
         $postStar = $this->postStarRepository->countForPost($post->id());
 
-        return $this->postMapper->mapFullPost($post, $postStar, $comments);
+        $postDTO = new FullPostDTO(
+            $post->id()->toString(),
+            $post->title(),
+            $post->content(),
+            $post->author()->email(),
+            $this->urlGenerator->generate('api_blog_show', ['id' => $post->blog()->id()->toString()]),
+            $post->blog()->title(),
+            new Category(
+                $post->category()->id()->toString(),
+                $post->category()->name(),
+            ),
+            array_map(fn (Tag $tag) => new TagDTO(
+                $tag->id()->toString(),
+                $tag->name(),
+            ), $post->tags()->toArray()),
+            array_map(fn (Comment $comment) => new CommentDTO(
+                $comment->id()->toString(),
+                $comment->content(),
+                $this->commentVoteRepository->countLikes($comment->id()),
+                $this->commentVoteRepository->countUnlikes($comment->id()),
+                $comment->author()->email(),
+                $comment->createdAt(),
+                $comment->updatedAt(),
+            ), $comments),
+            $postStar,
+            $post->createdAt(),
+            $post->updatedAt(),
+        );
+
+        $this->postRepository->save($post);
+        return $this->postMapper->mapFullPost($postDTO);
     }
 
     public function archivePost(Uuid $id, User $user): bool

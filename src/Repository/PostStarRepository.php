@@ -37,7 +37,7 @@ class PostStarRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
-    public function countForPost($postId): PostStarDTO
+    public function countForPost(Uuid $postId): PostStarDTO
     {
         $result = $this->createQueryBuilder('s')
             ->select('COUNT(s.id) as total, AVG(s.star) as mean')
@@ -54,6 +54,18 @@ class PostStarRepository extends ServiceEntityRepository
             (int) $result['total'],
             round((float) $result['mean'], 2),
         );
+    }
+
+    public function meanForBlog(Uuid $blogId): float
+    {
+        return $this->createQueryBuilder('s')
+            ->select('AVG(s.star)')
+            ->leftJoin('s.post', 'p')
+            ->where('p.blog = :blogId')
+            ->setParameter('blogId', $blogId, UuidType::NAME)
+            ->getQuery()
+            ->getSingleScalarResult();
+
     }
 
     //    /**

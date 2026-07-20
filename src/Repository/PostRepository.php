@@ -42,11 +42,13 @@ class PostRepository extends ServiceEntityRepository
     /**
      * @return array<Post>
      */
-    public function getList(int $offset, int $limit): array
+    public function getListByBlog(Uuid $blogId, int $offset, int $limit): array
     {
         return $this->createQueryBuilder('p')
             ->select('p')
-            ->where('p.status = :status')
+            ->where('p.blog = :blogId')
+            ->andWhere('p.status = :status')
+            ->setParameter('blogId', $blogId, UuidType::NAME)
             ->setParameter('status', PostStatus::Published)
             ->orderBy('p.createdAt', 'DESC')
             ->setFirstResult($offset)
@@ -76,6 +78,26 @@ class PostRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    public function countForBlog(Uuid $blogId): int
+    {
+        return (int) $this->createQueryBuilder('p')
+            ->select('COUNT(p.id)')
+            ->where('p.blog = :blogId')
+            ->setParameter('blogId', $blogId, UuidType::NAME)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+//    public function getListByBlog(Uuid $blogId): array
+//    {
+//        return $this->createQueryBuilder('p')
+//            ->select('p')
+//            ->where('p.blog = :blogId')
+//            ->setParameter('blogId', $blogId, UuidType::NAME)
+//            ->getQuery()
+//            ->getResult();
+//    }
 
 //    /**
 //     * @return Post[] Returns an array of Post objects

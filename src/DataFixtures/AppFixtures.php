@@ -2,6 +2,7 @@
 
 namespace App\DataFixtures;
 
+use App\Entity\Blog;
 use App\Entity\Category;
 use App\Entity\Comment;
 use App\Entity\CommentVote;
@@ -36,14 +37,33 @@ class AppFixtures extends Fixture
 
         $users = $this->createUsers($manager, $faker);
 
-        $authors = array_filter(
+        $authors = array_values(array_filter(
             $users,
             fn(User $user) => $user->isAuthor()
+        ));
+
+        $categories = $this->createCategories($manager, $faker);
+        $tags = $this->createTags($manager, $faker);
+
+        $blogs = $this->createBlogs(
+            $manager,
+            $faker,
+            $authors,
+            $categories,
+            $tags
         );
 
-        $posts = $this->createPosts($manager, $faker, $authors);
+        $posts = $this->createPosts(
+            $manager,
+            $faker,
+            $blogs
+        );
 
-        $comments = $this->createComments($manager, $faker, $posts, $authors);
+        $comments = $this->createComments(
+            $manager,
+            $faker,
+            $posts
+        );
 
         $this->createPostStars($manager, $posts, $users);
 
@@ -52,52 +72,17 @@ class AppFixtures extends Fixture
         $manager->flush();
     }
 
-    private function createCategory(ObjectManager $manager, Generator $faker): array
-    {
-        $categories = [];
-
-        for ($i = 0; $i < 15; $i++) {
-            $category = new Category(
-                Uuid::v4(),
-                $faker->text(20),
-                true,
-                new DateTimeImmutable()
-            );
-
-            $categories[] = $category;
-            $manager->persist($category);
-        }
-
-        return $categories;
-    }
-
-    private function createTag(ObjectManager $manager, Generator $faker): array
-    {
-        $tags = [];
-
-        for ($i = 0; $i < 50; $i++) {
-            $tag = new Tag(
-                Uuid::v4(),
-                $faker->text(15),
-                new DateTimeImmutable()
-            );
-
-            $tags[] = $tag;
-            $manager->persist($tag);
-        }
-
-        return $tags;
-    }
-
     private function createUsers(
         ObjectManager $manager,
         Generator $faker
     ): array {
+
         $users = [];
 
         for ($i = 0; $i < 20; $i++) {
 
             $user = match (true) {
+
                 $i === 2 => User::newAdmin(
                     'admin@blog.com',
                     $faker->userName()
@@ -115,7 +100,10 @@ class AppFixtures extends Fixture
             };
 
             $user->setPassword(
-                $this->passwordHasher->hashPassword($user, 'qwe')
+                $this->passwordHasher->hashPassword(
+                    $user,
+                    'qwe'
+                )
             );
 
             $manager->persist($user);
@@ -126,35 +114,145 @@ class AppFixtures extends Fixture
         return $users;
     }
 
-    private function createPosts(ObjectManager $manager, Generator $faker, array $authors): array
-    {
-        $posts = [];
-        $categories = $this->createCategory($manager, $faker);
-        $tags = $this->createTag($manager, $faker);
+    private function createCategories(
+        ObjectManager $manager,
+        Generator $faker
+    ): array {
+
+        $categories = [];
+
+        for ($i = 0; $i < 15; $i++) {
+
+            $category = new Category(
+                Uuid::v4(),
+                $faker->words(
+                    random_int(1, 3),
+                    true
+                ),
+                true,
+                new DateTimeImmutable()
+            );
+
+            $categories[] = $category;
+
+            $manager->persist($category);
+        }
+
+        return $categories;
+    }
+
+    private function createTags(
+        ObjectManager $manager,
+        Generator $faker
+    ): array {
+
+        $tags = [];
 
         for ($i = 0; $i < 50; $i++) {
+
+            $tag = new Tag(
+                Uuid::v4(),
+                $faker->word(),
+                new DateTimeImmutable()
+            );
+
+            $tags[] = $tag;
+
+            $manager->persist($tag);
+        }
+
+        return $tags;
+    }
+
+
+
+    private function createBlogs(
+        ObjectManager $manager,
+        Generator $faker,
+        array $authors,
+        array $categories,
+        array $tags
+    ): array {
+        $blogs = [];
+
+        for ($i = 0; $i < 20; $i++) {
+
+            $owner = $this->randomItem($authors);
+
+            $blogAuthors = $this->randomItems($authors, 15);
+
+            if (!in_array($owner, $blogAuthors, true)) {
+                $blogAuthors[] = $owner;
+            }
+
+            $blog = new Blog(
+                Uuid::v4(),
+                $faker->sentence(3),
+                $faker->paragraph(),
+                $owner,
+                new ArrayCollection($blogAuthors),
+                new ArrayCollection(),
+                $this->randomItem($categories),
+                new ArrayCollection($this->randomItems($tags, 10)),
+                $faker->boolean(90),
+                new DateTimeImmutable(),
+                new DateTimeImmutable(),
+            );
+
+            $blogs[] = $blog;
+
+            $manager->persist($blog);
+        }
+
+        return $blogs;
+    }
+
+    private function createPosts(
+        ObjectManager $manager,
+        Generator $faker,
+        array $blogs
+    ): array {
+        $posts = [];
+
+        for ($i = 0; $i < 50; $i++) {
+
+            $blog = $this->randomItem($blogs);
+
             $status = $this->randomPostStatus();
 
             $date = DateTimeImmutable::createFromMutable(
                 $faker->dateTimeBetween('-1 year')
             );
 
+            /** @var User $author */
+            $author = $this->randomItem(
+                $blog->authors()->toArray()
+            );
+
             $post = new Post(
                 Uuid::v4(),
-                $faker->text(100),
+                $faker->sentence(6),
                 $faker->text(5000),
                 $status,
-                $status->isArchived() ? $this->randomArchivedByRole() : null,
-                $this->randomItem($authors),
-                $this->randomItem($categories),
-                new ArrayCollection($this->randomItems($tags, 4)),
+                $status->isArchived()
+                    ? $this->randomArchivedByRole()
+                    : null,
+                $author,
+                $blog,
+                $blog->category(),
+                new ArrayCollection(
+                    $this->randomItems(
+                        $blog->tags()->toArray(),
+                        4
+                    )
+                ),
                 new ArrayCollection(),
                 new ArrayCollection(),
                 $date,
                 $date
             );
 
-            $posts[]= $post;
+            $posts[] = $post;
 
             $manager->persist($post);
         }
@@ -184,8 +282,11 @@ class AppFixtures extends Fixture
         }
     }
 
-    private function createComments(ObjectManager $manager, Generator $faker, array $posts, array $authors): array
-    {
+    private function createComments(
+        ObjectManager $manager,
+        Generator $faker,
+        array $posts
+    ): array {
         $comments = [];
 
         foreach ($posts as $post) {
@@ -196,12 +297,17 @@ class AppFixtures extends Fixture
 
             foreach (range(1, random_int(0, 60)) as $_) {
 
+                /** @var User $author */
+                $author = $this->randomItem(
+                    $post->blog()->authors()->toArray()
+                );
+
                 $comment = new Comment(
                     Uuid::v4(),
                     $faker->text(1000),
                     new ArrayCollection(),
                     $this->randomCommentStatus(),
-                    $this->randomItem($authors),
+                    $author,
                     $post,
                     new DateTimeImmutable(),
                     new DateTimeImmutable()
@@ -256,7 +362,7 @@ class AppFixtures extends Fixture
         return $items[array_rand($items)];
     }
 
-    public function randomItems(array $items, int $max): array
+    private function randomItems(array $items, int $max): array
     {
         $itemsMix = [];
 

@@ -5,7 +5,15 @@ namespace App\Query;
 use App\Controller\Mapper\PostMapper;
 use App\Controller\Request\PaginationQuery;
 use App\Controller\Response\FullPost;
+use App\DTO\Category;
+use App\DTO\Comment as CommentDTO;
+use App\DTO\FullPost as FullPostDTO;
+use App\DTO\PostStar;
+use App\DTO\Tag as TagDTO;
+use App\Entity\Comment;
+use App\Entity\Tag;
 use App\Repository\CommentRepository;
+use App\Repository\CommentVoteRepository;
 use App\Repository\PostRepository;
 use App\Repository\PostStarRepository;
 use Symfony\Component\Uid\Uuid;
@@ -17,6 +25,7 @@ final readonly class FullPostQuery
         private PostMapper $postMapper,
         private CommentRepository $commentRepository,
         private PostStarRepository $postStarRepository,
+        private CommentVoteRepository $commentVoteRepository,
     ) {
     }
 
@@ -31,7 +40,35 @@ final readonly class FullPostQuery
 
         $postStar = $this->postStarRepository->countForPost($id);
 
-        return $this->postMapper->mapFullPost($post, $postStar, $comments);
+
+        $postDTO = new FullPostDTO(
+            $post->id()->toString(),
+            $post->title(),
+            $post->content(),
+            $post->author()->email(),
+            new Category(
+                $post->category()->id()->toString(),
+                $post->category()->name(),
+            ),
+            array_map(fn (Tag $tag) => new TagDTO(
+                $tag->id()->toString(),
+                $tag->name(),
+            ), $post->tags()->toArray()),
+            $comments,
+//            array_map(fn (Comment $comment) => new CommentDTO(
+//                $comment->id()->toString(),
+//                $comment->content(),
+//                $this->commentVoteRepository->countLikes($comment->id()),
+//                $this->commentVoteRepository->countUnlikes($comment->id()),
+//                $comment->author()->email(),
+//                $comment->createdAt(),
+//                $comment->updatedAt(),
+//            ), $comments),
+            $postStar,
+            $post->createdAt(),
+            $post->updatedAt(),
+        );
+        return $this->postMapper->mapFullPost($postDTO);
     }
 
 }
