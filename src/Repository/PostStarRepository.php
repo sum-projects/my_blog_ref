@@ -56,7 +56,7 @@ class PostStarRepository extends ServiceEntityRepository
         );
     }
 
-    public function meanForBlog(Uuid $blogId): float
+    public function meanForBlog(Uuid $blogId): ?float
     {
         return $this->createQueryBuilder('s')
             ->select('AVG(s.star)')

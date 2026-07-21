@@ -40,7 +40,7 @@ class ListBlogsQuery
                     $blog->description(),
                     $blog->owner()->email(),
                     $this->postRepository->countForBlog($blog->id()),
-                    round($this->postStarRepository->meanForBlog($blog->id()), 2),
+                    round($this->postStarRepository->meanForBlog($blog->id()) ?? 0, 2),
                     $this->commentRepository->countForBlog($blog->id()),
                     $blog->createdAt(),
                     $blog->updatedAt(),

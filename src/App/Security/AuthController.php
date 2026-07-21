@@ -1,13 +1,12 @@
 <?php declare(strict_types=1);
 
-namespace App\Controller;
+namespace App\App\Security;
 
-use App\Entity\Post;
 use App\Entity\User;
 use LogicException;
 use Nelmio\ApiDocBundle\Attribute\Model;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use OpenApi\Attributes as OA;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
