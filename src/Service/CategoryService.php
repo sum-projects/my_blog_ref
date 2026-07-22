@@ -8,10 +8,9 @@ use App\Entity\Category;
 use App\Entity\Post;
 use App\Repository\CategoryRepository;
 use App\Repository\PostRepository;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Uid\Uuid;
 
-class CategoryService
+final readonly class CategoryService
 {
     public function __construct(
         private CategoryRepository $categoryRepository,
@@ -29,7 +28,7 @@ class CategoryService
 
     public function activeSwitch(Uuid $id): SwitchCategory
     {
-        $category = $this->categoryRepository->getOnyBy($id);
+        $category = $this->categoryRepository->getOneBy($id);
 
         if ($category === null) {
             return new SwitchCategory(false);

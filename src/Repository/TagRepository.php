@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace App\Repository;
 
@@ -24,6 +24,9 @@ class TagRepository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
     }
 
+    /**
+     * @return array<Tag>
+     */
     public function getList(): array
     {
         return $this->createQueryBuilder('t')
@@ -32,38 +35,13 @@ class TagRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    public function getOnyBy(Uuid $tagId): ?Tag
+    public function getOneBy(Uuid $tagId): ?Tag
     {
-        return $this->createQueryBuilder('c')
-            ->select('c')
-            ->where('c.id = :id')
+        return $this->createQueryBuilder('t')
+            ->select('t')
+            ->where('t.id = :id')
             ->setParameter('id', $tagId, UuidType::NAME)
             ->getQuery()
             ->getOneOrNullResult();
     }
-
-    //    /**
-    //     * @return Tag[] Returns an array of Tag objects
-    //     */
-    //    public function findByExampleField($value): array
-    //    {
-    //        return $this->createQueryBuilder('t')
-    //            ->andWhere('t.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->orderBy('t.id', 'ASC')
-    //            ->setMaxResults(10)
-    //            ->getQuery()
-    //            ->getResult()
-    //        ;
-    //    }
-
-    //    public function findOneBySomeField($value): ?Tag
-    //    {
-    //        return $this->createQueryBuilder('t')
-    //            ->andWhere('t.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->getQuery()
-    //            ->getOneOrNullResult()
-    //        ;
-    //    }
 }

@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace App\Repository;
 
@@ -69,6 +69,9 @@ class PostRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
+    /**
+     * @return array<Post>
+     */
     public function getByCategory(Uuid $categoryId): array
     {
         return $this->createQueryBuilder('p')
@@ -88,39 +91,4 @@ class PostRepository extends ServiceEntityRepository
             ->getQuery()
             ->getSingleScalarResult();
     }
-
-//    public function getListByBlog(Uuid $blogId): array
-//    {
-//        return $this->createQueryBuilder('p')
-//            ->select('p')
-//            ->where('p.blog = :blogId')
-//            ->setParameter('blogId', $blogId, UuidType::NAME)
-//            ->getQuery()
-//            ->getResult();
-//    }
-
-//    /**
-//     * @return Post[] Returns an array of Post objects
-//     */
-//    public function findByExampleField($value): array
-//    {
-//        return $this->createQueryBuilder('p')
-//            ->andWhere('p.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->orderBy('p.id', 'ASC')
-//            ->setMaxResults(10)
-//            ->getQuery()
-//            ->getResult()
-//        ;
-//    }
-
-//    public function findOneBySomeField($value): ?Post
-//    {
-//        return $this->createQueryBuilder('p')
-//            ->andWhere('p.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->getQuery()
-//            ->getOneOrNullResult()
-//        ;
-//    }
 }

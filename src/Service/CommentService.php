@@ -4,24 +4,20 @@ namespace App\Service;
 
 use App\Controller\Mapper\PostMapper;
 use App\Controller\Request\CreateCommentRequest;
-use App\Controller\Request\CreatePostRequest;
 use App\Controller\Response\Comment;
-use App\Controller\Response\FullPost;
 use App\DTO\Comment as CommentDTO;
 use App\Entity\Comment as CommentEntity;
-use App\Entity\Post;
 use App\Entity\User;
 use App\Repository\CommentRepository;
 use App\Repository\PostRepository;
 use Symfony\Component\Uid\Uuid;
 
-class CommentService
+final readonly class CommentService
 {
     public function __construct(
         private PostRepository $postRepository,
         private CommentRepository $commentRepository,
         private PostMapper $postMapper,
-
     ) {
     }
 
