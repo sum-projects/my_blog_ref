@@ -2,11 +2,7 @@
 
 namespace App\Controller\Response;
 
-
-use App\Entity\User;
-use App\Enum\PostStatus;
 use DateTimeImmutable;
-use Symfony\Component\Validator\Constraints\Collection;
 
 final readonly class FullPost
 {

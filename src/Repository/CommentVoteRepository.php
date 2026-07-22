@@ -1,8 +1,7 @@
-<?php
+<?php declare(strict_types=1);
 
 namespace App\Repository;
 
-use App\Controller\Response\CommentVotes;
 use App\Entity\CommentVote;
 use App\Enum\CommentVote as CommentVoteEnum;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -39,7 +38,7 @@ class CommentVoteRepository extends ServiceEntityRepository
 
     public function countLikes($commentId): int
     {
-        return (int)  $this->createQueryBuilder('v')
+        return (int) $this->createQueryBuilder('v')
             ->select('COUNT(v)')
             ->where('v.comment = :commentId')
             ->andWhere('v.vote = :like')
@@ -51,7 +50,7 @@ class CommentVoteRepository extends ServiceEntityRepository
 
     public function countUnlikes($commentId): int
     {
-        return (int)  $this->createQueryBuilder('v')
+        return (int) $this->createQueryBuilder('v')
             ->select('COUNT(v)')
             ->where('v.comment = :commentId')
             ->andWhere('v.vote = :unlike')
@@ -60,29 +59,4 @@ class CommentVoteRepository extends ServiceEntityRepository
             ->getQuery()
             ->getSingleScalarResult();
     }
-
-    //    /**
-    //     * @return CommentVote[] Returns an array of CommentVote objects
-    //     */
-    //    public function findByExampleField($value): array
-    //    {
-    //        return $this->createQueryBuilder('c')
-    //            ->andWhere('c.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->orderBy('c.id', 'ASC')
-    //            ->setMaxResults(10)
-    //            ->getQuery()
-    //            ->getResult()
-    //        ;
-    //    }
-
-    //    public function findOneBySomeField($value): ?CommentVote
-    //    {
-    //        return $this->createQueryBuilder('c')
-    //            ->andWhere('c.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->getQuery()
-    //            ->getOneOrNullResult()
-    //        ;
-    //    }
 }
